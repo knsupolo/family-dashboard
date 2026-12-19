@@ -295,6 +295,20 @@ button.parent.on{background:var(--green);border-bottom-color:var(--green-d)}
 .pin-hint{text-align:center;font-size:15px;font-weight:800;color:var(--muted);margin-top:12px}
 .notice{background:#fffbe6;border:2px solid #ffe58a;border-bottom-width:4px;border-radius:18px;padding:12px 16px;font-size:16px;font-weight:800;color:#8a6d00;margin:14px 0}
 .pin-msg{text-align:center;font-size:18px;font-weight:800;color:var(--muted);min-height:26px}
+/* v0.3.2: PIN 모달 깜빡임·줌 차단 */
+body.modal-open{overflow:hidden}
+.modal-back.pin-mode{background:#fff6df;touch-action:none;-webkit-user-select:none;user-select:none}
+.modal-back.pin-mode .modal{animation:none;overflow:hidden;touch-action:none}
+.modal-back.pin-mode .char,.modal-back.pin-mode .char .eye,
+.modal-back.pin-mode .char .arm-l,.modal-back.pin-mode .char .arm-r{animation:none!important}
+.modal-back.pin-mode button{touch-action:none;-webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;transition:none}
+.modal-back.pin-mode button:active{transform:none;border-bottom-width:6px!important}
+.pin-pad button{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:none}
+.modal-back.pin-mode .pin-pad button:active{transform:none;border-bottom-width:5px!important;background:#ddf4ff}
+.pin-pad button.ok:active{background:var(--green-d)}
+.pin-dot{transition:none}
+.pin-dot.filled{transform:none}
 .shake{animation:shake .45s ease}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
 .toast{display:flex;align-items:center;gap:10px}
@@ -620,14 +634,27 @@ function kidCardHead(k){
     +'<span class="badge">💵 $'+(state.dollars[k.id]||0)+'</span></div></div>';
 }
 
-function openModal(html){
-  $('modalRoot').innerHTML='<div class="modal-back" id="modalBack"><div class="modal">'+html
+function openModal(html,pinMode){
+  $('modalRoot').innerHTML='<div class="modal-back'+(pinMode?' pin-mode':'')+'" id="modalBack"><div class="modal">'+html
     +'<div class="close-row"><button class="act blue" id="modalClose">닫기 ✕</button></div></div></div>';
+  document.body.classList.add('modal-open');
   $('modalClose').onclick=closeModal;
   $('modalBack').onclick=function(e){if(e.target.id==='modalBack')closeModal()};
+  if(pinMode){
+    var back=$('modalBack');
+    ['touchmove','gesturestart','gesturechange','dblclick','contextmenu'].forEach(function(ev){
+      back.addEventListener(ev,function(e){e.preventDefault()},{passive:false});
+    });
+    var lastTap=0;
+    back.addEventListener('touchend',function(e){
+      var now=Date.now();
+      if(now-lastTap<350)e.preventDefault();
+      lastTap=now;
+    },{passive:false});
+  }
   bindDetailClicks();
 }
-function closeModal(){$('modalRoot').innerHTML='';pinState=null}
+function closeModal(){$('modalRoot').innerHTML='';document.body.classList.remove('modal-open');pinState=null}
 function supplyList(memberId,dateStr){
   var sup=state.supplies.filter(function(s){return s.memberId===memberId&&s.date===dateStr});
   return sup.length?sup.map(function(s){return '🎒 '+esc(s.title)}).join('<br>'):'<span class="empty">준비물 없음</span>';
@@ -891,7 +918,7 @@ function openParentModal(){
     +'<h2>🔐 부모 모드</h2><p class="pin-msg">누구세요?</p></div>'
     +'<div class="pick-row">'
     +'<button class="pick" id="pinDad"><span class="pick-emoji">'+charSVG('dad','normal',76)+'</span>아빠</button>'
-    +'<button class="pick" id="pinMom"><span class="pick-emoji">'+charSVG('mom','normal',76)+'</span>엄마</button></div>');
+    +'<button class="pick" id="pinMom"><span class="pick-emoji">'+charSVG('mom','normal',76)+'</span>엄마</button></div>',true);
   $('pinDad').onclick=function(){startPin('dad')};
   $('pinMom').onclick=function(){startPin('mom')};
 }
@@ -917,10 +944,11 @@ function drawPin(msg){
     +'<div class="pin-pad">'+keys.map(function(k){
       return '<button type="button" data-pin="'+k+'" class="'+(k==='확인'?'ok':'')+'"'+(k==='확인'?' id="pinOk" disabled':'')+'>'+(k==='지우기'?'⌫':k)+'</button>';
     }).join('')+'</div>'
-    +'<p class="pin-hint">4자리부터 확인 버튼을 누를 수 있어요 · 6자리는 자동 확인</p></div>');
+    +'<p class="pin-hint">4자리부터 확인 버튼을 누를 수 있어요 · 6자리는 자동 확인</p></div>',true);
   document.querySelectorAll('[data-pin]').forEach(function(b){
-    b.onpointerdown=function(e){e.preventDefault();pinKey(b.dataset.pin)};
-    b.onclick=function(e){if(e.detail===0)pinKey(b.dataset.pin)};
+    b.onpointerdown=function(e){e.preventDefault();e.stopPropagation();pinKey(b.dataset.pin)};
+    b.addEventListener('touchend',function(e){e.preventDefault()},{passive:false});
+    b.onclick=function(e){e.preventDefault();if(e.detail===0)pinKey(b.dataset.pin)};
   });
   updatePinUI();
 }
