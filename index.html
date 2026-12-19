@@ -452,7 +452,8 @@ button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
-var API=params.get('api')||localStorage.getItem('fd_api')||'';
+var DEFAULT_API='https://script.google.com/macros/s/AKfycbwXyJio56Isd6Jx-fkN6WCyxZc12WW_fsypxTRV5kpaA1hmpB_h65kNBEuQf4c-4fZD/exec';
+var API=params.get('api')||localStorage.getItem('fd_api')||DEFAULT_API;
 if(params.get('api'))localStorage.setItem('fd_api',API);
 var state=null,version=0,familyCode=sessionStorage.getItem('fd_code')||'',parent=null,tab='today';
 /* 방학 웹앱 데이터 연동: 코드는 이 기기 localStorage에만 저장(대시보드 state/시트 저장 금지) */
