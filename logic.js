@@ -302,7 +302,38 @@
     var d=c.replace(/\D/g,'');
     return d.length>4?'***-****-'+d.slice(-4):'***';
   }
-  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact };
+  /* ---- v0.8 구글캘린더 가져오기 ----
+     백엔드가 주는 원본: {id,calendarId,calendarName,title,start,end,allDay,location,description}
+     start/end는 'YYYY-MM-DD'(종일) 또는 'YYYY-MM-DDTHH:mm'(서울 시간). 반복 일정은 발생분으로 온다. */
+  function gcalDateOf(g){return String((g&&g.start)||'').slice(0,10)}
+  function gcalTimeOf(g){return g&&g.allDay?'':String(g.start||'').slice(11,16)}
+  function gcalSourceKey(g){
+    return g&&g.id?String(g.calendarId||'')+'|'+String(g.id)+'|'+gcalDateOf(g)+'|'+gcalTimeOf(g):'';
+  }
+  function normTitle(s){return String(s||'').trim().replace(/\s+/g,' ').toLowerCase()}
+  // 중복 판정: 원본 id(sourceKey) 일치, 또는 같은 제목+날짜+시간 일정이 이미 있음
+  // (기존 반복 일정은 그 날짜에 발생하는 경우도 중복으로 본다)
+  function gcalIsDuplicate(existingEvents,g){
+    var key=gcalSourceKey(g),date=gcalDateOf(g),time=gcalTimeOf(g),title=normTitle(g&&g.title);
+    return (existingEvents||[]).some(function(e){
+      if(key&&e.sourceKey&&e.sourceKey===key)return true;
+      return normTitle(e.title)===title&&String(e.time||'')===time&&eventOccursOn(e,date);
+    });
+  }
+  function gcalToDashEvent(g,memberIds,newId){
+    var ids=(memberIds&&memberIds.length)?memberIds.slice():['kid1'];
+    return {
+      id:newId,memberId:ids[0],memberIds:ids,
+      date:gcalDateOf(g),time:gcalTimeOf(g),
+      title:String((g&&g.title)||'(제목 없음)').trim()||'(제목 없음)',
+      supply:'',repeat:'none',repeatDays:[],repeatUntil:'',exceptions:[],
+      source:'gcal',sourceKey:gcalSourceKey(g),sourceId:String((g&&g.id)||''),
+      calendarId:String((g&&g.calendarId)||''),calendarName:String((g&&g.calendarName)||''),
+      end:String((g&&g.end)||''),allDay:!!(g&&g.allDay),
+      location:String((g&&g.location)||''),note:String((g&&g.description)||'')
+    };
+  }
+  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FamilyLogic = api;
 })(typeof window !== 'undefined' ? window : this);
