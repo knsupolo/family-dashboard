@@ -60,6 +60,7 @@
   }
   // ----- v0.4 반복 일정 -----
   // event: {date:'YYYY-MM-DD'(시작일), repeat:'none'|'daily'|'weekly'|'monthly',
+  //         repeatDays:[0..6] (weekly 복수 요일, 비면 시작일 요일), memberIds:[...] (복수 참여자),
   //         repeatUntil:''|'YYYY-MM-DD', exceptions:['YYYY-MM-DD',...], supply:''}
   // 옛 일정(repeat 없음)은 단발로 취급해 하위호환 유지.
   function parseDateStr(s) {
@@ -75,6 +76,12 @@
   function isRecurring(e) {
     return !!e && (e.repeat === 'daily' || e.repeat === 'weekly' || e.repeat === 'monthly');
   }
+  // 복수 참여자: memberIds 우선, 옛 단일 memberId 호환
+  function eventMemberIds(e) {
+    if (e && Array.isArray(e.memberIds) && e.memberIds.length) return e.memberIds.slice();
+    return e && e.memberId ? [e.memberId] : [];
+  }
+  function eventHasMember(e, memberId) { return eventMemberIds(e).indexOf(memberId) >= 0; }
   function eventOccursOn(e, dateStr) {
     if (!e || !parseDateStr(e.date) || !parseDateStr(dateStr)) return false;
     if (Array.isArray(e.exceptions) && e.exceptions.indexOf(dateStr) >= 0) return false;
@@ -83,7 +90,13 @@
     if (e.repeatUntil && parseDateStr(e.repeatUntil) && dateStr > e.repeatUntil) return false;
     if (e.repeat === 'daily') return true;
     var diffDays = Math.round((dateStrToUTC(dateStr) - dateStrToUTC(e.date)) / 86400000);
-    if (e.repeat === 'weekly') return diffDays % 7 === 0;
+    if (e.repeat === 'weekly') {
+      if (Array.isArray(e.repeatDays) && e.repeatDays.length) {
+        var dow = new Date(dateStr + 'T00:00:00Z').getUTCDay();
+        return e.repeatDays.indexOf(dow) >= 0;
+      }
+      return diffDays % 7 === 0;
+    }
     // monthly: 같은 날짜. 시작일이 말일보다 크면 그 달 말일에 발생(1/31 -> 2/28).
     var start = parseDateStr(e.date), cur = parseDateStr(dateStr);
     var dim = daysInMonth(cur.y, cur.mo);
@@ -122,11 +135,13 @@
     if (!src) return null;
     removeEventOccurrence(events, eventId, dateStr, 'one');
     var ev = {
-      id: newId, memberId: src.memberId, date: dateStr, time: src.time || '',
-      title: src.title, supply: src.supply || '', repeat: 'none', repeatUntil: '', exceptions: []
+      id: newId, memberId: src.memberId, memberIds: eventMemberIds(src), date: dateStr, time: src.time || '',
+      title: src.title, supply: src.supply || '', repeat: 'none', repeatDays: [], repeatUntil: '', exceptions: []
     };
     if (changes) for (var k in changes) ev[k] = changes[k];
-    ev.repeat = 'none'; ev.repeatUntil = ''; ev.exceptions = [];
+    ev.repeat = 'none'; ev.repeatDays = []; ev.repeatUntil = ''; ev.exceptions = [];
+    if (!Array.isArray(ev.memberIds) || !ev.memberIds.length) ev.memberIds = eventMemberIds(src);
+    ev.memberId = ev.memberIds[0];
     events.push(ev);
     return ev;
   }
@@ -150,8 +165,11 @@
       if (e.repeatUntil === undefined) e.repeatUntil = '';
       if (!Array.isArray(e.exceptions)) e.exceptions = [];
       if (e.supply === undefined) e.supply = '';
+      if (!Array.isArray(e.repeatDays)) e.repeatDays = [];
+      if (!Array.isArray(e.memberIds) || !e.memberIds.length) e.memberIds = e.memberId ? [e.memberId] : [];
+      if (!e.memberId && e.memberIds.length) e.memberId = e.memberIds[0];
     });
-    if (!s.schema || s.schema < 2) s.schema = 2;
+    if (!s.schema || s.schema < 3) s.schema = 3;
     return s;
   }
   // 부모 한 줄 입력 파싱: {type:'event'|'supply'|'shopping', ...}
@@ -284,7 +302,7 @@
     var d=c.replace(/\D/g,'');
     return d.length>4?'***-****-'+d.slice(-4):'***';
   }
-  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact };
+  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FamilyLogic = api;
 })(typeof window !== 'undefined' ? window : this);
