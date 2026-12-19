@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>가족 대시보드</title>
+<meta name="theme-color" content="#2563eb">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Malgun Gothic',sans-serif;background:#f1f5f9;color:#0f172a}
+header{background:#2563eb;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{font-size:20px;margin:0}.sub{opacity:.9;font-size:14px}
+nav{display:flex;gap:6px;padding:10px 14px;flex-wrap:wrap}
+nav button{border:0;background:#e2e8f0;padding:10px 16px;border-radius:999px;font-size:16px;cursor:pointer}
+nav button.on{background:#2563eb;color:#fff}
+main{padding:0 14px 30px;max-width:1100px;margin:auto}
+.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+.big{font-size:28px;font-weight:700}button.act{background:#2563eb;color:#fff;border:0;padding:10px 16px;border-radius:10px;font-size:16px;cursor:pointer}
+button.ghost{background:#e2e8f0;border:0;padding:8px 12px;border-radius:10px;cursor:pointer}
+input,select{font-size:16px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;width:100%}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>button{flex:0 0 auto}
+ul{margin:8px 0;padding-left:18px}li{margin:6px 0;font-size:16px}
+#gate{max-width:420px;margin:60px auto}
+.badge{background:#fef3c7;border-radius:8px;padding:2px 8px;font-size:13px}
+#saveState{font-size:13px}
+</style></head><body>
+<div id="gate" class="card" hidden>
+  <h2>가족 대시보드</h2>
+  <p id="gateMsg">가족 코드를 입력하세요.</p>
+  <input id="familyCode" type="password" placeholder="가족 코드 (4자 이상)" autocomplete="off">
+  <p><button class="act" id="gateBtn" style="width:100%">들어가기</button></p>
+  <p class="sub" id="demoNote"></p>
+</div>
+<div id="app" hidden>
+<header><div><h1>우리집 대시보드</h1><div class="sub" id="todayLine"></div></div>
+<div><span id="saveState"></span> <button class="ghost" id="parentBtn">부모 모드</button></div></header>
+<nav id="tabs"></nav>
+<main id="view"></main>
+</div>
+<script src="logic.js"></script>
+<script>
+var L=window.FamilyLogic;
+var params=new URLSearchParams(location.search);
+var API=params.get('api')||localStorage.getItem('fd_api')||'';
+if(params.get('api'))localStorage.setItem('fd_api',API);
+var state=null,version=0,familyCode=sessionStorage.getItem('fd_code')||'',parent=null,tab='today';
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function member(id){return state.members.filter(function(m){return m.id===id})[0]||{name:'가족',color:'#64748b'}}
+function todayStr(offset){var d=new Date();d.setDate(d.getDate()+(offset||0));return L.fmtDate(d)}
+async function apiPost(body){
+  var r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});
+  return r.json();
+}
+async function boot(){
+  $('gate').hidden=false;
+  if(!API){$('demoNote').textContent='데모 모드: 서버 주소(?api=)가 없어 이 기기에만 저장됩니다.';}
+  if(familyCode)$('familyCode').value=familyCode;
+  $('gateBtn').onclick=enter;
+}
+async function enter(){
+  familyCode=$('familyCode').value.trim();
+  if(familyCode.length<4){$('gateMsg').textContent='가족 코드는 4자 이상으로 정하세요.';return}
+  try{
+    if(API){
+      var st=await (await fetch(API+'?action=status')).json();
+      if(!st.initialized){
+        state=L.defaultState();
+        var init=await apiPost({action:'init',familyCode:familyCode,state:state});
+        if(!init.ok)throw new Error(init.error);
+        version=init.version;
+      }else{
+        var loaded=await apiPost({action:'load',familyCode:familyCode});
+        if(!loaded.ok)throw new Error(loaded.error==='bad_family_code'?'가족 코드가 맞지 않습니다.':loaded.error);
+        state=loaded.state;version=loaded.version;
+      }
+    }else{
+      var raw=localStorage.getItem('fd_state');
+      state=raw?JSON.parse(raw):L.defaultState();version=1;
+    }
+  }catch(e){$('gateMsg').textContent='연결 실패: '+e.message;return}
+  sessionStorage.setItem('fd_code',familyCode);
+  $('gate').hidden=true;$('app').hidden=false;render();
+}
+var saveTimer=null;
+function save(){
+  $('saveState').textContent='저장 중…';
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async function(){
+    try{
+      if(API){
+        var r=await apiPost({action:'save',familyCode:familyCode,baseVersion:version,state:state});
+        if(!r.ok&&r.error==='version_conflict'){state=r.state;version=r.version;$('saveState').textContent='다른 기기 변경 반영됨';render();return}
+        if(!r.ok)throw new Error(r.error);
+        version=r.version;
+      }else localStorage.setItem('fd_state',JSON.stringify(state));
+      $('saveState').textContent='서버에 저장됨';
+    }catch(e){$('saveState').textContent='저장 실패: '+e.message}
+  },400);
+}
+function render(){
+  var now=new Date(),days=['일','월','화','수','목','금','토'];
+  $('todayLine').textContent=now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · 날씨: 집 동네 (연동 예정)';
+  $('parentBtn').textContent=parent?member(parent).name+' 모드 끄기':'부모 모드';
+  var tabs=[['today','오늘'],['vacation','방학'],['calendar','달력'],['ask','부탁·장보기']];
+  $('tabs').innerHTML=tabs.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('');
+  Array.prototype.forEach.call($('tabs').children,function(b){b.onclick=function(){tab=b.dataset.tab;render()}});
+  ({today:vToday,vacation:vVacation,calendar:vCalendar,ask:vAsk})[tab]();
+}
+function eventList(dateStr){
+  var ev=state.events.filter(function(e){return e.date===dateStr}).sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
+  if(!ev.length)return '<p>일정이 없어요.</p>';
+  return '<ul>'+ev.map(function(e){var m=member(e.memberId);return '<li><span class="dot" style="background:'+m.color+'"></span>'+esc(e.time||'')+' '+esc(m.name)+' · '+esc(e.title)+'</li>'}).join('')+'</ul>';
+}
+function vToday(){
+  var kids=state.members.filter(function(m){return m.role==='kid'});
+  var html='<div class="card"><h2>오늘 일정</h2>'+eventList(todayStr(0))+'</div>';
+  if(parent)html+='<div class="card"><h2>한 줄 빠른 등록</h2><div class="row"><input id="quick" placeholder="예: 토요일 2시 둘째 축구 / 내일 하은 준비물 색종이 / 장보기 우유"><button class="act" id="quickBtn">해석</button></div><div id="quickCard"></div></div>';
+  html+='<div class="grid">'+kids.map(function(k){
+    var sup=state.supplies.filter(function(s){return s.memberId===k.id&&(s.date===todayStr(0)||s.date===todayStr(1))});
+    var qs=(state.quests[k.id]||[]).filter(function(q){return !q.doneDates||!q.doneDates[todayStr(0)]});
+    return '<div class="card"><h3><span class="dot" style="background:'+k.color+'"></span>'+esc(k.name)+'</h3>'
+      +'<p>준비물: '+(sup.length?sup.map(function(s){return esc(s.title)+'('+s.date.slice(5)+')'}).join(', '):'없음')+'</p>'
+      +'<p>오늘 퀘스트 남은 것: '+qs.length+'개 · 달러 $'+(state.dollars[k.id]||0)+'</p>'
+      +'<button class="ghost" data-ask="'+k.id+'">내일 수업·준비물 묻기</button> <span id="ans-'+k.id+'"></span></div>';
+  }).join('')+'</div>';
+  $('view').innerHTML=html;
+  kids.forEach(function(k){
+    document.querySelector('[data-ask="'+k.id+'"]').onclick=function(){
+      var ev=state.events.filter(function(e){return e.memberId===k.id&&e.date===todayStr(1)});
+      var sup=state.supplies.filter(function(s){return s.memberId===k.id&&s.date===todayStr(1)});
+      $('ans-'+k.id).textContent='내일: '+(ev.length?ev.map(function(e){return (e.time||'')+' '+e.title}).join(', '):'일정 없음')+' / 준비물: '+(sup.length?sup.map(function(s){return s.title}).join(', '):'없음');
+    };
+  });
+  if(parent)$('quickBtn').onclick=function(){
+    var p=L.parseQuickInput($('quick').value);
+    if(!p)return;
+    var label=p.type==='shopping'?'장보기: '+p.title:p.type==='supply'?'준비물: '+member(p.memberId).name+' '+p.date+' '+p.title:'일정: '+member(p.memberId).name+' '+p.date+' '+(p.time||'')+' '+p.title;
+    $('quickCard').innerHTML='<p>'+esc(label)+'</p><button class="act" id="quickOk">확인하고 저장</button>';
+    $('quickOk').onclick=function(){
+      var id='x'+Date.now();
+      if(p.type==='shopping')state.shopping.push({id:id,title:p.title,done:false});
+      else if(p.type==='supply')state.supplies.push({id:id,memberId:p.memberId,date:p.date,title:p.title});
+      else state.events.push({id:id,memberId:p.memberId,date:p.date,time:p.time,title:p.title});
+      save();render();
+    };
+  };
+}
+function vVacation(){
+  var kids=state.members.filter(function(m){return m.role==='kid'});
+  var html='<div class="grid">'+kids.map(function(k){
+    var qs=state.quests[k.id]||[];
+    return '<div class="card"><h3><span class="dot" style="background:'+k.color+'"></span>'+esc(k.name)+' <span class="badge">$'+(state.dollars[k.id]||0)+'</span></h3>'
+      +(qs.length?'<ul>'+qs.map(function(q){
+        var done=q.doneDates&&q.doneDates[todayStr(0)];
+        var gradeBtns=parent?['매우잘함','잘함','보통','노력','안함'].map(function(g){return '<button class="ghost" data-grade="'+k.id+':'+q.id+':'+g+'">'+g+'</button>'}).join(' '):'';
+        return '<li><label><input type="checkbox" data-check="'+k.id+':'+q.id+'" '+(done?'checked':'')+' style="width:auto"> '+esc(q.title)+'</label> '+gradeBtns+'</li>';
+      }).join('')+'</ul>':'<p>퀘스트가 없어요.</p>')
+      +(parent?'<div class="row"><input id="q-'+k.id+'" placeholder="새 퀘스트"><button class="act" data-addq="'+k.id+'">추가</button></div>':'')
+      +'</div>';
+  }).join('')+'</div>';
+  html+='<div class="card"><h2>상점</h2><ul>'+state.shop.map(function(s){return '<li>'+esc(s.name)+' · $'+s.price+'</li>'}).join('')+'</ul>'
+    +'<h2>우리집 은행 적금</h2><p>3일 1% · 7일 3% · 14일 8% · 30일 20% (가입은 부모 모드에서, v0.1은 표시만)</p></div>';
+  $('view').innerHTML=html;
+  document.querySelectorAll('[data-check]').forEach(function(cb){cb.onchange=function(){
+    var parts=cb.dataset.check.split(':'),q=state.quests[parts[0]].filter(function(x){return x.id===parts[1]})[0];
+    q.doneDates=q.doneDates||{};q.doneDates[todayStr(0)]=cb.checked;save();
+  }});
+  document.querySelectorAll('[data-grade]').forEach(function(b){b.onclick=function(){
+    var p=b.dataset.grade.split(':');
+    try{var amt=L.applyGrade(state,p[0],p[1],p[2],parent,todayStr(0));alert(member(p[0]).name+'에게 $'+amt+' 지급');save();render();}
+    catch(e){alert(e.message)}
+  }});
+  document.querySelectorAll('[data-addq]').forEach(function(b){b.onclick=function(){
+    var v=$('q-'+b.dataset.addq).value.trim();if(!v)return;
+    state.quests[b.dataset.addq].push({id:'q'+Date.now(),title:v,doneDates:{},grades:{}});save();render();
+  }});
+}
+function vCalendar(){
+  var html='<div class="card"><h2>이번 주</h2>';
+  for(var i=0;i<7;i++){
+    var d=new Date();d.setDate(d.getDate()-d.getDay()+i);
+    var ds=L.fmtDate(d);
+    html+='<h3>'+ds.slice(5)+' ('+['일','월','화','수','목','금','토'][i]+')</h3>'+eventList(ds);
+  }
+  $('view').innerHTML=html+'</div>';
+}
+function vAsk(){
+  var kids=state.members.filter(function(m){return m.role==='kid'});
+  var html='<div class="card"><h2>부탁 남기기</h2><div class="row"><select id="reqKid">'+kids.map(function(k){return '<option value="'+k.id+'">'+esc(k.name)+'</option>'}).join('')+'</select>'
+    +'<input id="reqText" placeholder="엄마·아빠에게 부탁"><button class="act" id="reqBtn">남기기</button></div>'
+    +'<ul>'+state.requests.map(function(r){
+      var btns=parent&&r.status==='대기'?'<button class="ghost" data-approve="'+r.id+'">승인</button> <button class="ghost" data-reject="'+r.id+'">거절</button>':'';
+      return '<li>'+esc(member(r.memberId).name)+': '+esc(r.text)+' <span class="badge">'+esc(r.status)+'</span> '+btns+'</li>';
+    }).join('')+'</ul></div>';
+  html+='<div class="card"><h2>장보기</h2><div class="row"><input id="shopText" placeholder="떨어진 것"><button class="act" id="shopBtn">추가</button></div>'
+    +'<ul>'+state.shopping.map(function(s){return '<li><label><input type="checkbox" data-shop="'+s.id+'" '+(s.done?'checked':'')+' style="width:auto"> '+esc(s.title)+'</label></li>'}).join('')+'</ul></div>';
+  $('view').innerHTML=html;
+  $('reqBtn').onclick=function(){var v=$('reqText').value.trim();if(!v)return;state.requests.push({id:'r'+Date.now(),memberId:$('reqKid').value,text:v,status:'대기'});save();render();};
+  $('shopBtn').onclick=function(){var v=$('shopText').value.trim();if(!v)return;state.shopping.push({id:'s'+Date.now(),title:v,done:false});save();render();};
+  document.querySelectorAll('[data-shop]').forEach(function(cb){cb.onchange=function(){var s=state.shopping.filter(function(x){return x.id===cb.dataset.shop})[0];s.done=cb.checked;save();}});
+  document.querySelectorAll('[data-approve]').forEach(function(b){b.onclick=function(){state.requests.filter(function(r){return r.id===b.dataset.approve})[0].status='승인';save();render();}});
+  document.querySelectorAll('[data-reject]').forEach(function(b){b.onclick=function(){state.requests.filter(function(r){return r.id===b.dataset.reject})[0].status='거절';save();render();}});
+}
+$('parentBtn').onclick=function(){
+  if(parent){parent=null;render();return}
+  var who=prompt('부모 모드: 아빠 또는 엄마를 입력하세요');
+  var id=who==='아빠'?'dad':who==='엄마'?'mom':null;
+  if(!id)return;
+  var stored=state.settings.parentPinHash[id];
+  var pin=prompt(stored?'PIN을 입력하세요':'처음입니다. 사용할 PIN을 정하세요');
+  if(!pin)return;
+  if(!stored){state.settings.parentPinHash[id]=L.hashPin(pin);save();}
+  else if(L.hashPin(pin)!==stored){alert('PIN이 맞지 않습니다.');return}
+  parent=id;render();
+};
+boot();
+</script></body></html>
