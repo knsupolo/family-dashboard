@@ -267,7 +267,24 @@
     vs.evaluations[key] = { grade: gradeId, by: evaluatorId, dollars: dollars };
     return dollars;
   }
-  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade };
+
+  /* ---- v0.6 페이스타임·문자 링크 ---- */
+  function normalizeContact(c){return String(c||'').trim().replace(/[\s()-]/g,'');}
+  function contactLink(kind,contact,body){
+    var c=normalizeContact(contact);
+    if(!c)return '';
+    if(kind==='video')return 'facetime://'+encodeURIComponent(c);
+    if(kind==='audio')return 'facetime-audio://'+encodeURIComponent(c);
+    if(kind==='sms')return 'sms:'+encodeURIComponent(c)+(body?'?&body='+encodeURIComponent(body):'');
+    return '';
+  }
+  function maskContact(c){
+    c=String(c||'').trim(); if(!c)return '';
+    if(c.indexOf('@')>0){var p=c.split('@');return (p[0].slice(0,2)||'')+'***@'+p[1];}
+    var d=c.replace(/\D/g,'');
+    return d.length>4?'***-****-'+d.slice(-4):'***';
+  }
+  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FamilyLogic = api;
 })(typeof window !== 'undefined' ? window : this);
