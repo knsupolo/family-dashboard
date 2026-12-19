@@ -373,6 +373,11 @@ var params=new URLSearchParams(location.search);
 var API=params.get('api')||localStorage.getItem('fd_api')||'';
 if(params.get('api'))localStorage.setItem('fd_api',API);
 var state=null,version=0,familyCode=sessionStorage.getItem('fd_code')||'',parent=null,tab='today';
+/* 방학 웹앱 데이터 연동: 코드는 이 기기 localStorage에만 저장(대시보드 state/시트 저장 금지) */
+var VAC_API='https://script.google.com/macros/s/AKfycbw58P4f5eoitPux1tKymg1h38BLDtsKfUrQxwMp9MiYFbjv7noyqCQPKA5fRLN9oaxp/exec';
+var VAC_URL='https://knsupolo.github.io/family-vacation-plan/?api='+encodeURIComponent(VAC_API);
+var vacCode=localStorage.getItem('fd_vac_code')||'',vacState=null,vacVersion=0,vacStatus=vacCode?'loading':'none',vacMsg='';
+function vacLinked(){return vacStatus==='ok'&&L.vacIsUsable(vacState)}
 var calMode='month',calCursor=new Date(),msgTo='dad',msgFrom=null;
 /* 표시용 팔레트/아바타 (state의 색은 건드리지 않음) */
 var PALETTE={dad:'#1cb0f6',mom:'#ff86d0',kid1:'#58cc02',kid2:'#ff9600',haeun:'#ce82ff'};
@@ -527,6 +532,7 @@ function avatarOf(id,mood,size){return charOf(id,mood||'normal',size||30)}
 function todayStr(offset){var d=new Date();d.setDate(d.getDate()+(offset||0));return L.fmtDate(d)}
 function kids(){return state.members.filter(function(m){return m.role==='kid'})}
 function questStats(kidId){
+  if(vacLinked())return L.vacStats(vacState,kidId,todayStr(0));
   var qs=state.quests[kidId]||[];
   var done=qs.filter(function(q){return q.doneDates&&q.doneDates[todayStr(0)]}).length;
   return {done:done,total:qs.length};
@@ -595,7 +601,7 @@ async function enter(){
   }catch(e){hideLoading();btn.disabled=false;btn.textContent='들어가기 ▶';sndError();$('gateMsg').textContent='연결 실패: '+e.message;return}
   hideLoading();btn.disabled=false;btn.textContent='들어가기 ▶';
   sessionStorage.setItem('fd_code',familyCode);
-  $('gate').hidden=true;$('app').hidden=false;render();sndSuccess();
+  $('gate').hidden=true;$('app').hidden=false;render();sndSuccess();loadVacation();
 }
 function updateSoundBtn(){$('soundBtn').textContent=soundOn?'🔊':'🔇'}
 async function refreshState(){
@@ -604,7 +610,7 @@ async function refreshState(){
   try{
     var loaded=await apiPost({action:'load',familyCode:familyCode});
     if(!loaded.ok)throw new Error(loaded.error);
-    state=L.migrateState(loaded.state);version=loaded.version;render();sndSuccess();toastMsg('최신 내용으로 새로고침했어요!','happy');
+    state=L.migrateState(loaded.state);version=loaded.version;render();sndSuccess();toastMsg('최신 내용으로 새로고침했어요!','happy');loadVacation();
   }catch(e){sndError();toastMsg('새로고침 실패: '+e.message,'normal')}
   hideLoading();
 }
@@ -624,6 +630,49 @@ function save(){
     }catch(e){$('saveState').textContent='⚠️ 저장 실패: '+e.message}
   },400);
 }
+
+async function vacPost(body){
+  var r=await fetch(VAC_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  return r.json();
+}
+async function loadVacation(){
+  if(!vacCode){vacStatus='none';return}
+  vacStatus='loading';
+  try{
+    var st=await (await fetch(VAC_API+'?action=status')).json();
+    if(!st.ok)throw new Error('status');
+    if(!st.initialized){vacStatus='uninitialized';vacMsg='방학앱이 아직 초기화되지 않았어요. 방학앱에서 가족 코드를 먼저 정해 주세요.';render();return}
+    var r=await vacPost({action:'load',code:vacCode});
+    if(!r.ok)throw new Error(r.error==='bad_code'?'방학앱 가족 코드가 맞지 않아요. 부모모드에서 다시 입력해 주세요.':r.error);
+    if(!L.vacIsUsable(r.state)){vacStatus='empty';vacMsg='방학앱에 아직 기록이 없어요. 방학앱에서 먼저 시작해 주세요.';render();return}
+    vacState=r.state;vacVersion=r.version;vacStatus='ok';vacMsg='';
+  }catch(e){vacStatus='error';vacMsg='방학앱 연동 실패: '+e.message}
+  render();
+}
+/* 방학앱 변경 저장. 빈 state 덮어쓰기 금지, conflict 시 최신본에 변경을 다시 적용해 1회 재시도 */
+async function vacMutate(fn){
+  if(!vacLinked())return false;
+  fn(vacState);render();
+  for(var attempt=0;attempt<2;attempt++){
+    try{
+      var r=await vacPost({action:'save',code:vacCode,baseVersion:vacVersion,state:vacState});
+      if(r.ok){vacVersion=r.version;return true}
+      if(r.error==='conflict'&&L.vacIsUsable(r.state)){
+        vacState=r.state;vacVersion=r.version;
+        if(attempt===0){fn(vacState);continue}
+        toastMsg('다른 기기에서 먼저 저장했어요. 최신 기록을 불러왔으니 다시 해주세요.','normal');render();return false;
+      }
+      throw new Error(r.error==='bad_code'?'방학앱 가족 코드가 맞지 않아요.':r.error);
+    }catch(e){sndError();toastMsg('방학앱 저장 실패: '+e.message,'normal');loadVacation();return false}
+  }
+  return false;
+}
+function vacNoticeHtml(){
+  var open='<a class="act blue" style="display:inline-block;text-decoration:none" href="'+VAC_URL+'" target="_blank" rel="noopener">🌴 방학앱 열기</a>';
+  if(vacLinked())return '<div class="notice">🏖️ 방학 웹앱과 연동 중 · 퀘스트·달러·평가가 방학앱과 함께 저장돼요 '+open+'</div>';
+  var msg=vacStatus==='loading'?'방학앱 불러오는 중…':vacMsg||'방학 웹앱과 연동하면 퀘스트·달러·평가를 한곳에서 봐요. 부모모드에서 방학앱 가족 코드를 기기마다 한 번만 입력하면 돼요.';
+  return '<div class="notice">🏖️ '+esc(msg)+' '+open+'</div>';
+}
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
   $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · 🌤️ 날씨 연동 예정';
@@ -635,7 +684,7 @@ function render(){
     +'<span class="badge blue">아이 모드에서는 보기·체크·메시지만 가능</span>';}
   else{banner.className='';banner.innerHTML='';}
   var totalDone=0,totalQuests=0,totalDollars=0;
-  kids().forEach(function(k){var s=questStats(k.id);totalDone+=s.done;totalQuests+=s.total;totalDollars+=(state.dollars[k.id]||0)});
+  kids().forEach(function(k){var s=questStats(k.id);totalDone+=s.done;totalQuests+=s.total;totalDollars+=vacLinked()?L.vacBalance(vacState,k.id):(state.dollars[k.id]||0)});
   $('streakPill').textContent='🔥 '+totalDone+'/'+totalQuests;
   $('dollarPill').textContent='💵 $'+totalDollars;
   var unread=state.requests.filter(function(r){return !r.read&&r.status!=='승인'&&r.status!=='거절'}).length;
@@ -665,7 +714,7 @@ function eventList(dateStr){
 function kidCardHead(k){
   return '<div class="kid-head"><div class="avatar" style="border-color:'+colorOf(k.id)+'">'+avatarOf(k.id)+'</div>'
     +'<div><h3 style="color:'+colorOf(k.id)+'">'+esc(k.name)+'</h3>'
-    +'<span class="badge">💵 $'+(state.dollars[k.id]||0)+'</span></div></div>';
+    +'<span class="badge">💵 $'+(vacLinked()?L.vacBalance(vacState,k.id):(state.dollars[k.id]||0))+'</span></div></div>';
 }
 
 function openModal(html,pinMode){
@@ -891,6 +940,10 @@ function parentPanelHtml(){
     +'<div class="row"><input id="quick" placeholder="예: 토요일 2시 둘째 축구 / 내일 하은 준비물 색종이"><button class="act blue" id="quickBtn">해석</button></div>'
     +'<div id="quickCard"></div>'
     +questSummaryHtml()
+    +'<h3>🏖️ 방학 웹앱 연동</h3>'
+    +'<p class="kid-meta">'+(vacLinked()?'✅ 연동 중이에요. 퀘스트 체크·평가·달러가 방학앱과 함께 저장돼요.':vacCode?'연동 코드를 저장했지만 아직 연결되지 않았어요. '+(vacMsg||''):'방학앱 가족 코드를 입력하면 퀘스트·달러·평가가 연동돼요.')+' 코드는 이 기기에만 저장되고, 기기마다 한 번씩 입력해야 해요.</p>'
+    +'<div class="row"><input id="vacCodeInput" type="password" placeholder="방학앱 가족 코드" autocomplete="off"><button class="act" id="vacCodeBtn">연동하기</button>'
+    +(vacCode?'<button class="ghost" id="vacCodeClear">연동 해제</button>':'')+'</div>'
     +'</div>';
 }
 function bindParentPanel(){
@@ -900,6 +953,16 @@ function bindParentPanel(){
   $('panelQuest').onclick=openQuestForm;
   $('panelMsg').onclick=function(){tab='msg';render();window.scrollTo(0,0)};
   $('panelGrade').onclick=function(){tab='vacation';render();window.scrollTo(0,0)};
+  $('vacCodeBtn').onclick=async function(){
+    var v=$('vacCodeInput').value.trim();if(!v)return;
+    vacCode=v;localStorage.setItem('fd_vac_code',v);
+    toastMsg('방학앱에 연결하는 중…','normal');await loadVacation();
+    if(vacLinked())celebrate('🏖️ 방학 웹앱 연동 완료!');
+  };
+  if($('vacCodeClear'))$('vacCodeClear').onclick=function(){
+    vacCode='';vacState=null;vacStatus='none';vacMsg='';localStorage.removeItem('fd_vac_code');render();
+    toastMsg('방학앱 연동을 해제했어요','normal');
+  };
   $('panelPin').onclick=function(){
     var who=parent;
     state.settings.parentPinHash[who]='';save();parent=null;render();
@@ -971,7 +1034,8 @@ function shopIcon(name){
   return '🎁';
 }
 function vVacation(){
-  var html='<div class="notice">🏖️ 방학 웹앱 연동 예정 · 지금은 여기서 퀘스트를 체크해요</div><div class="grid">'+kids().map(function(k){
+  if(vacLinked())return vVacationLinked();
+  var html=vacNoticeHtml()+'<div class="grid">'+kids().map(function(k){
     var qs=state.quests[k.id]||[];
     var st=questStats(k.id);
     return '<div class="card" style="border-top:8px solid '+colorOf(k.id)+'">'+kidCardHead(k)
@@ -1017,6 +1081,46 @@ function vVacation(){
   document.querySelectorAll('[data-addq]').forEach(function(b){b.onclick=function(){
     var v=$('q-'+b.dataset.addq).value.trim();if(!v)return;
     state.quests[b.dataset.addq].push({id:'q'+Date.now(),title:v,doneDates:{},grades:{}});save();render();
+  }});
+}
+
+function vVacationLinked(){
+  var html=vacNoticeHtml()+'<div class="grid">'+kids().map(function(k){
+    var qs=L.vacTodayQuests(vacState,k.id,todayStr(0));
+    var st=L.vacStats(vacState,k.id,todayStr(0));
+    var ev=L.vacEvaluation(vacState,k.id,todayStr(0));
+    var evLabel=ev?(L.VAC_GRADES.filter(function(g){return g.id===ev.grade})[0]||{}).label:'';
+    var gradeBtns=parent?'<h3 style="margin-top:14px">🏆 오늘 하루 평가 ('+esc(member(parent).name)+(parent==='mom'?' · 절반 지급':'')+')</h3>'
+      +'<div class="grade-btns">'+L.VAC_GRADES.map(function(g){
+        return '<button style="background:'+(GRADE_COLOR[g.label]||'#afafaf')+(ev&&ev.grade===g.id?';outline:3px solid #333':'')+'" data-vac-grade="'+k.id+':'+g.id+'">'+g.label+' $'+(parent==='dad'?g.dollars:g.dollars/2)+'</button>';
+      }).join('')+'</div>':'';
+    return '<div class="card" style="border-top:8px solid '+colorOf(k.id)+'">'+kidCardHead(k)
+      +progressBar(st.done,st.total,colorOf(k.id))
+      +(qs.length?qs.map(function(q){
+        return '<div class="quest'+(q.done?' done':'')+'">'
+          +'<button class="check" data-vac-check="'+k.id+':'+esc(q.id)+'" aria-label="퀘스트 완료 체크">'+(q.done?'✓':'')+'</button>'
+          +'<span class="qtitle">⭐ '+esc(q.title)+'</span><span class="badge blue">'+esc(q.time)+'</span></div>';
+      }).join(''):'<p class="empty">🌱 오늘 시간표가 비어 있어요. 방학앱 시간표에서 계획을 넣어 주세요.</p>')
+      +'<p class="kid-meta" style="margin-top:12px">'+(ev?'🏆 오늘 평가: <b>'+esc(evLabel)+'</b> ('+esc(member(ev.by).name)+' 평가, $'+ev.dollars+' 지급)':'🏆 오늘 평가는 아직이에요.')+'</p>'
+      +gradeBtns+'</div>';
+  }).join('')+'</div>';
+  html+='<div class="card"><h2>🛍️ 상점 · 🏦 적금</h2>'
+    +'<p class="kid-meta">상점 구매와 적금은 방학앱에서 해요. 잔액은 위 카드에 방학앱 기준으로 보여요.</p>'
+    +'<p><a class="act blue" style="display:inline-block;text-decoration:none" href="'+VAC_URL+'" target="_blank" rel="noopener">🌴 방학앱에서 상점·적금 열기</a></p></div>';
+  $('view').innerHTML=html;
+  document.querySelectorAll('[data-vac-check]').forEach(function(btn){btn.onclick=async function(){
+    var parts=btn.dataset.vacCheck.split(':');
+    var nowDone=false;
+    var ok=await vacMutate(function(vs){nowDone=L.vacToggleCheck(vs,parts[0],todayStr(0),parts[1])});
+    if(ok&&nowDone){
+      var st=L.vacStats(vacState,parts[0],todayStr(0));
+      celebrate(st.total&&st.done===st.total?'🎉 '+member(parts[0]).name+' 오늘 퀘스트 전부 완료!':'⭐ 잘했어요, '+member(parts[0]).name+'!');
+    }else if(ok)sndClick();
+  }});
+  document.querySelectorAll('[data-vac-grade]').forEach(function(b){b.onclick=async function(){
+    var p=b.dataset.vacGrade.split(':'),amt=0;
+    var ok=await vacMutate(function(vs){amt=L.vacApplyGrade(vs,p[0],p[1],parent,todayStr(0))});
+    if(ok)celebrate('💵 '+member(p[0]).name+'에게 $'+amt+' 지급! 방학앱에도 저장됐어요.');
   }});
 }
 function calToggleHtml(){

@@ -201,7 +201,73 @@
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
     return 'h' + (h >>> 0).toString(16);
   }
-  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState };
+
+  /* ---- 방학 웹앱(family-vacation-plan) 데이터 연동 ----
+     방학앱 state: members{id:{pinHash,balance,badges}}, vacation{id:{start,end}},
+     timetable{kid:{0..6:[{id,time,title}]}}, checks{"날짜|아이|시간표id":bool},
+     evaluations{"날짜|아이":{grade,by,dollars}}, events/coupons/savings/goals/stickers.
+     대시보드 하은(haeun) <-> 방학앱 kid3. */
+  var VAC_KID = { kid1: 'kid1', kid2: 'kid2', haeun: 'kid3' };
+  var VAC_GRADES = [
+    { id: 'best', label: '매우잘함', dollars: 10 },
+    { id: 'good', label: '잘함', dollars: 7 },
+    { id: 'ok', label: '보통', dollars: 4 },
+    { id: 'bad', label: '못함', dollars: 1 },
+    { id: 'worst', label: '매우못함', dollars: 0 },
+    { id: 'none', label: '안함', dollars: 0 }
+  ];
+  function vacKidId(dashKidId) { return VAC_KID[dashKidId] || null; }
+  function vacIsUsable(vs) {
+    return !!(vs && typeof vs === 'object' && vs.members && vs.timetable && vs.checks && vs.evaluations);
+  }
+  function vacTodayQuests(vs, dashKidId, dateStr) {
+    var kid = vacKidId(dashKidId);
+    if (!vacIsUsable(vs) || !kid) return [];
+    var dow = new Date(dateStr + 'T00:00:00').getDay();
+    var entries = ((vs.timetable[kid] || {})[dow] || []).slice()
+      .sort(function (a, b) { return String(a.time).localeCompare(String(b.time)); });
+    return entries.map(function (e) {
+      return { id: e.id, time: e.time, title: e.title,
+               done: !!vs.checks[dateStr + '|' + kid + '|' + e.id] };
+    });
+  }
+  function vacStats(vs, dashKidId, dateStr) {
+    var qs = vacTodayQuests(vs, dashKidId, dateStr);
+    return { done: qs.filter(function (q) { return q.done; }).length, total: qs.length };
+  }
+  function vacBalance(vs, dashKidId) {
+    var kid = vacKidId(dashKidId);
+    if (!vacIsUsable(vs) || !kid || !vs.members[kid]) return 0;
+    return vs.members[kid].balance || 0;
+  }
+  function vacEvaluation(vs, dashKidId, dateStr) {
+    var kid = vacKidId(dashKidId);
+    if (!vacIsUsable(vs) || !kid) return null;
+    return vs.evaluations[dateStr + '|' + kid] || null;
+  }
+  // 체크 토글. 방학앱과 동일하게 checks 키를 뒤집는다. 새 값 반환.
+  function vacToggleCheck(vs, dashKidId, dateStr, entryId) {
+    if (!vacIsUsable(vs)) throw new Error('방학앱 데이터 없음');
+    var key = dateStr + '|' + vacKidId(dashKidId) + '|' + entryId;
+    vs.checks[key] = !vs.checks[key];
+    return vs.checks[key];
+  }
+  // 평가: 방학앱과 동일 규칙. 아빠 기준액, 엄마 절반. 재평가 시 이전 지급 차감.
+  function vacApplyGrade(vs, dashKidId, gradeId, evaluatorId, dateStr) {
+    if (!vacIsUsable(vs)) throw new Error('방학앱 데이터 없음');
+    var kid = vacKidId(dashKidId);
+    var grade = null;
+    VAC_GRADES.forEach(function (g) { if (g.id === gradeId) grade = g; });
+    if (!grade) throw new Error('알 수 없는 평가: ' + gradeId);
+    var dollars = evaluatorId === 'dad' ? grade.dollars : grade.dollars / 2;
+    var key = dateStr + '|' + kid;
+    var prev = vs.evaluations[key];
+    if (prev) vs.members[kid].balance -= prev.dollars;
+    vs.members[kid].balance += dollars;
+    vs.evaluations[key] = { grade: gradeId, by: evaluatorId, dollars: dollars };
+    return dollars;
+  }
+  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FamilyLogic = api;
 })(typeof window !== 'undefined' ? window : this);
