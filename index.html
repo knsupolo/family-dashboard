@@ -18,7 +18,7 @@
   --ink:#3c3c3c;--muted:#777;--line:#e5e5e5;--bg:#fffdf5;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-html,body{touch-action:manipulation;overscroll-behavior:none}
+html,body{touch-action:manipulation;overscroll-behavior:none;overflow-x:hidden;max-width:100%}
 button,.clickable,.month-cell,.pick,.pin-pad button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 input,select,textarea{font-size:18px}
 body{margin:0;font-family:'Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,sans-serif;
@@ -34,11 +34,13 @@ li{margin:8px 0;font-size:18px}
 
 /* ---------- 상단 바 ---------- */
 header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:2px solid var(--line);
-  padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  padding:calc(12px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 12px calc(18px + env(safe-area-inset-left));
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#app[hidden]{display:none!important}
 .logo{display:flex;align-items:center;gap:10px}
-.logo .mascot{font-size:38px;line-height:1;animation:bob 2.4s ease-in-out infinite}
+.logo .mascot{font-size:38px;line-height:1}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
-.logo h1{font-size:26px;color:var(--green-d)}
+.logo h1{font-size:26px;color:#2f7a00;font-weight:900;text-shadow:none;opacity:1;-webkit-font-smoothing:antialiased}
 .sub{color:var(--muted);font-size:15px;font-weight:700}
 .top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);border-bottom-width:4px;
@@ -49,7 +51,7 @@ button.parent{background:var(--purple);color:#fff;border:0;border-bottom:4px sol
   padding:11px 18px;border-radius:16px;font-size:16px;text-transform:uppercase}
 
 /* ---------- 레이아웃 / 카드 ---------- */
-main{padding:16px 16px 120px;max-width:1100px;margin:auto}
+main{width:100%;padding:16px calc(16px + env(safe-area-inset-right)) calc(128px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));max-width:1100px;margin:auto}
 .card{background:#fff;border:2px solid var(--line);border-bottom-width:5px;border-radius:24px;
   padding:20px;margin:14px 0}
 .card h2{font-size:24px;margin-bottom:6px}
@@ -206,16 +208,16 @@ textarea:focus{border-color:var(--blue)}
 .week-grid{display:grid;grid-template-columns:1fr;gap:10px}
 .week-day{border:2px solid var(--line);border-bottom-width:4px;border-radius:18px;padding:12px;background:#fff}
 .week-day.today{border-color:var(--green);background:#f0ffe0}
-.today-layout{display:grid;grid-template-columns:1fr;gap:14px}
+.today-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;width:100%;min-width:0}
 .today-layout>.card{margin:0}
-.kids-grid{display:grid;grid-template-columns:1fr;gap:14px}
+.kids-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
 .kids-grid .card{margin:0}
 .unread-dot{display:inline-block;min-width:24px;text-align:center;background:var(--red);color:#fff;
   border-radius:999px;font-size:14px;font-weight:800;padding:1px 7px;vertical-align:2px}
 
 /* iPad 12.9 가로 (1366x1024) 등 넓은 가로 화면 */
 @media (min-width:1024px) and (orientation:landscape){
-  main{max-width:1366px;padding:18px 22px 118px}
+  main{max-width:1366px;padding:18px calc(22px + env(safe-area-inset-right)) calc(128px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left))}
   header{padding:12px 26px}
   .today-layout{grid-template-columns:minmax(360px,5fr) 7fr;align-items:start}
   .kids-grid{grid-template-columns:repeat(3,1fr)}
@@ -375,25 +377,37 @@ button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:
 #settingsBox.open{display:block}
 .big-supply{font-size:20px;font-weight:800;margin:6px 0}
 .big-supply .who-name{font-weight:900}
-/* 아이패드 가로: 오늘 탭 한 화면(페이지 스크롤 없음, 카드 안만 스크롤) */
+/* 아이패드 가로: 오늘 탭 한 화면(아이모드만). 헤더·탭바 실제 높이만큼 flex로 나눠 겹침·잘림 방지 */
 @media (min-width:1024px) and (orientation:landscape){
-  body[data-tab="today"]{height:100dvh;overflow:hidden}
-  body[data-tab="today"] header{padding:6px 22px}
+  body[data-tab="today"]:not(.parent-on){height:100dvh;overflow:hidden}
+  body[data-tab="today"]:not(.parent-on) #app{height:100dvh;display:flex;flex-direction:column}
+  body[data-tab="today"] header{flex:0 0 auto;flex-wrap:nowrap;
+    padding:calc(6px + env(safe-area-inset-top)) calc(22px + env(safe-area-inset-right)) 6px calc(22px + env(safe-area-inset-left))}
   body[data-tab="today"] .logo h1{font-size:21px}
-  body[data-tab="today"] #parentBanner{padding:5px 18px;font-size:14px}
-  body[data-tab="today"] main{height:calc(100dvh - 150px);overflow:hidden;padding:10px 18px 8px;
+  body[data-tab="today"] .top-right{flex-wrap:nowrap}
+  body[data-tab="today"] #parentBanner{flex:0 0 auto;padding:5px 18px;font-size:14px}
+  body[data-tab="today"]:not(.parent-on) main{flex:1 1 auto;min-height:0;overflow:hidden;
+    padding:10px calc(18px + env(safe-area-inset-right)) 8px calc(18px + env(safe-area-inset-left));
     display:flex;flex-direction:column}
-  body[data-tab="today"].parent-on main{height:calc(100dvh - 182px)}
-  body[data-tab="today"] .today-layout{flex:1;min-height:0;grid-template-columns:minmax(420px,6fr) 6fr;align-items:stretch}
-  body[data-tab="today"] .today-layout>.card,body[data-tab="today"] .kids-grid .card{overflow-y:auto;min-height:0}
-  body[data-tab="today"] .kids-grid{height:100%;grid-template-columns:1fr;grid-template-rows:repeat(3,1fr)}
-  body[data-tab="today"] .event{font-size:21px;padding:13px 16px}
+  body[data-tab="today"]:not(.parent-on) nav#tabs{position:static;flex:0 0 auto}
+  /* 부모모드: 한 화면 고정 해제, 페이지 스크롤로 컨트롤 패널 전체 표시 */
+  body[data-tab="today"].parent-on{height:auto;overflow:visible}
+  body[data-tab="today"].parent-on main{height:auto;overflow:visible;
+    padding:10px calc(18px + env(safe-area-inset-right)) calc(128px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
+  body[data-tab="today"].parent-on .today-layout{align-items:start}
+  body[data-tab="today"].parent-on .kids-grid{height:auto;grid-template-rows:none}
+  body[data-tab="today"] .today-layout{flex:1;min-height:0;min-width:0;
+    grid-template-columns:minmax(0,6fr) minmax(0,6fr);align-items:stretch}
+  body[data-tab="today"] .today-layout>.card,body[data-tab="today"] .kids-grid .card{
+    overflow-y:auto;overflow-x:hidden;min-height:0;min-width:0}
+  body[data-tab="today"] .kids-grid{height:100%;min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr))}
+  body[data-tab="today"] .event{font-size:21px;padding:13px 16px;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
   body[data-tab="today"] .card h2{font-size:27px}
   body[data-tab="today"] .kid-meta{font-size:18px}
-  body[data-tab="today"] .contact-strip{margin-bottom:8px;padding:5px 12px}
-  body[data-tab="today"] .parent-panel{padding:10px 16px;margin:0 0 8px;max-height:34dvh;overflow-y:auto}
+  body[data-tab="today"] .contact-strip{flex:0 0 auto;margin-bottom:8px;padding:5px 12px}
+  body[data-tab="today"] .parent-panel{padding:10px 16px;margin:0 0 8px}
   body[data-tab="today"] .parent-panel .panel-btns button{padding:9px 6px;font-size:15px}
-  body[data-tab="today"] nav#tabs{padding:6px 12px calc(6px + env(safe-area-inset-bottom))}
+  body[data-tab="today"] nav#tabs{padding:6px calc(12px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
   body[data-tab="today"] .tab-icon{height:28px}
 }
 </style></head><body>
