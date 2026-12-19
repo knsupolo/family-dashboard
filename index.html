@@ -3,6 +3,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>우리집 대시보드</title>
 <meta name="theme-color" content="#58cc02">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="우리집 대시보드">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <style>
 :root{
   --green:#58cc02;--green-d:#46a302;--blue:#1cb0f6;--blue-d:#1899d6;
@@ -147,6 +154,81 @@ nav#tabs button.on{background:#ddf4ff;border-color:#84d8ff;color:var(--blue-d)}
   background:var(--green);color:#fff;border-bottom:5px solid var(--green-d);border-radius:18px;
   padding:16px 26px;font-size:20px;font-weight:800;animation:pop .4s ease;white-space:nowrap}
 
+
+/* ---------- v0.2: 터치 디테일 / 메시지 / 달력 / 패드 ---------- */
+textarea{font-family:inherit;font-weight:700;font-size:19px;padding:14px 16px;width:100%;
+  border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;background:#fff;color:var(--ink);outline:none;resize:vertical}
+textarea:focus{border-color:var(--blue)}
+.clickable{cursor:pointer}
+.clickable:active{transform:scale(.985)}
+.event.clickable:hover,.kid-card.clickable:hover{border-color:#84d8ff}
+.modal-back{position:fixed;inset:0;z-index:80;background:rgba(60,60,60,.45);display:flex;
+  align-items:center;justify-content:center;padding:20px}
+.modal{background:#fff;border-radius:28px;border-bottom:6px solid var(--line);max-width:680px;width:100%;
+  max-height:88vh;overflow:auto;padding:26px;animation:pop .3s ease}
+.modal h2{font-size:28px;margin-bottom:10px}
+.modal .close-row{display:flex;justify-content:flex-end;margin-top:18px}
+.detail-sec{margin:16px 0}.detail-sec h3{font-size:20px;margin-bottom:6px}
+.pick-row{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.pick{flex:1;min-width:140px;border:3px solid var(--line);border-bottom-width:6px;background:#fff;
+  border-radius:22px;padding:16px 10px;font-size:21px;color:var(--ink)}
+.pick .pick-emoji{display:block;font-size:48px;line-height:1.15}
+.pick.on-dad{background:#ddf4ff;border-color:var(--blue)}
+.pick.on-mom{background:#ffe3f4;border-color:#ff86d0}
+.pick.on-kid{background:#d7ffb8;border-color:var(--green)}
+.msg-grid{display:grid;grid-template-columns:1fr;gap:14px}
+.msg-grid .card{margin:0}
+.msg-item{border:2px solid var(--line);border-bottom-width:4px;border-radius:18px;padding:14px;margin:10px 0;background:#fff}
+.msg-item.unread{border-color:var(--yellow);background:#fffbe6}
+.msg-text{font-size:20px;font-weight:800;margin:6px 0}
+.msg-reply{background:#ddf4ff;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:17px}
+.cal-toggle{display:flex;gap:10px;margin:6px 0 14px}
+.cal-toggle button{flex:1;border:3px solid var(--line);border-bottom-width:6px;background:#fff;
+  border-radius:18px;padding:14px;font-size:20px;color:var(--muted)}
+.cal-toggle button.on{background:#ddf4ff;border-color:var(--blue);color:var(--blue-d)}
+.cal-nav{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.cal-nav h3{flex:1;text-align:center;font-size:24px}
+.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.month-dow{text-align:center;font-weight:800;color:var(--muted);font-size:16px;padding:4px 0}
+.month-dow.sun{color:var(--red-d)}.month-dow.sat{color:var(--blue-d)}
+.month-cell{min-height:78px;border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;
+  padding:8px;background:#fff;cursor:pointer;overflow:hidden}
+.month-cell.other{opacity:.38}
+.month-cell.today{border-color:var(--green);background:#f0ffe0}
+.month-cell .dnum{font-size:19px;font-weight:800}
+.month-cell.today .dnum{color:var(--green-d)}
+.chip{display:block;font-size:13px;font-weight:800;color:#fff;border-radius:8px;
+  padding:2px 7px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.more{background:var(--muted)}
+.week-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.week-day{border:2px solid var(--line);border-bottom-width:4px;border-radius:18px;padding:12px;background:#fff}
+.week-day.today{border-color:var(--green);background:#f0ffe0}
+.today-layout{display:grid;grid-template-columns:1fr;gap:14px}
+.today-layout>.card{margin:0}
+.kids-grid{display:grid;grid-template-columns:1fr;gap:14px}
+.kids-grid .card{margin:0}
+.unread-dot{display:inline-block;min-width:24px;text-align:center;background:var(--red);color:#fff;
+  border-radius:999px;font-size:14px;font-weight:800;padding:1px 7px;vertical-align:2px}
+
+/* iPad 12.9 가로 (1366x1024) 등 넓은 가로 화면 */
+@media (min-width:1024px) and (orientation:landscape){
+  main{max-width:1366px;padding:18px 22px 118px}
+  header{padding:12px 26px}
+  .today-layout{grid-template-columns:minmax(360px,5fr) 7fr;align-items:start}
+  .kids-grid{grid-template-columns:repeat(3,1fr)}
+  .grid{grid-template-columns:repeat(3,1fr)}
+  .msg-grid{grid-template-columns:1fr 1fr;align-items:start}
+  .week-grid{grid-template-columns:repeat(7,1fr);align-items:start}
+  .month-cell{min-height:118px}
+  nav#tabs button{max-width:300px;font-size:17px;padding:10px 4px 8px}
+  nav#tabs button .tab-icon{font-size:34px}
+  .card h2{font-size:26px}
+}
+@media (min-width:700px) and (max-width:1023px){
+  .kids-grid{grid-template-columns:repeat(3,1fr)}
+  .msg-grid{grid-template-columns:1fr 1fr;align-items:start}
+}
+
 @media (max-width:640px){
   .logo h1{font-size:22px}.logo .mascot{font-size:32px}
   .pill{font-size:15px;padding:6px 11px}
@@ -180,6 +262,7 @@ nav#tabs button.on{background:#ddf4ff;border-color:#84d8ff;color:var(--blue-d)}
 <main id="view"></main>
 <nav id="tabs"></nav>
 </div>
+<div id="modalRoot"></div>
 <script src="logic.js"></script>
 <script>
 var L=window.FamilyLogic;
@@ -187,6 +270,7 @@ var params=new URLSearchParams(location.search);
 var API=params.get('api')||localStorage.getItem('fd_api')||'';
 if(params.get('api'))localStorage.setItem('fd_api',API);
 var state=null,version=0,familyCode=sessionStorage.getItem('fd_code')||'',parent=null,tab='today';
+var calMode='month',calCursor=new Date(),msgTo='dad',msgFrom=null;
 /* 표시용 팔레트/아바타 (state의 색은 건드리지 않음) */
 var PALETTE={dad:'#1cb0f6',mom:'#ff86d0',kid1:'#58cc02',kid2:'#ff9600',haeun:'#ce82ff'};
 var AVATAR={dad:'🦸',mom:'🦸‍♀️',kid1:'🦊',kid2:'🐯',haeun:'🐰'};
@@ -283,18 +367,20 @@ function render(){
   kids().forEach(function(k){var s=questStats(k.id);totalDone+=s.done;totalQuests+=s.total;totalDollars+=(state.dollars[k.id]||0)});
   $('streakPill').textContent='🔥 '+totalDone+'/'+totalQuests;
   $('dollarPill').textContent='💵 $'+totalDollars;
-  var tabs=[['today','🏠','오늘'],['vacation','🏖️','방학'],['calendar','🗓️','달력'],['ask','🙏','부탁·장보기']];
+  var unread=state.requests.filter(function(r){return !r.read&&r.status!=='승인'&&r.status!=='거절'}).length;
+  var tabs=[['today','🏠','오늘'],['vacation','🏖️','방학'],['calendar','🗓️','달력'],['msg','💌','메시지'+(unread?' <span class="unread-dot">'+unread+'</span>':'')]];
   $('tabs').innerHTML=tabs.map(function(t){
     return '<button data-tab="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'"><span class="tab-icon">'+t[1]+'</span>'+t[2]+'</button>';
   }).join('');
   Array.prototype.forEach.call($('tabs').children,function(b){b.onclick=function(){tab=b.dataset.tab;render();window.scrollTo(0,0)}});
-  ({today:vToday,vacation:vVacation,calendar:vCalendar,ask:vAsk})[tab]();
+  ({today:vToday,vacation:vVacation,calendar:vCalendar,msg:vMsg})[tab]();
+  bindDetailClicks();
 }
 function eventList(dateStr){
   var ev=state.events.filter(function(e){return e.date===dateStr}).sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
   if(!ev.length)return '<p class="empty">🌈 일정이 없어요. 신나는 하루!</p>';
   return ev.map(function(e){
-    return '<div class="event"><span class="time">'+esc(e.time||'종일')+'</span>'
+    return '<div class="event clickable" data-event="'+esc(e.id)+'" role="button"><span class="time">'+esc(e.time||'종일')+'</span>'
       +'<span class="dot" style="background:'+colorOf(e.memberId)+'"></span>'
       +'<span>'+avatarOf(e.memberId)+' '+esc(member(e.memberId).name)+' · '+esc(e.title)+'</span></div>';
   }).join('');
@@ -304,18 +390,79 @@ function kidCardHead(k){
     +'<div><h3 style="color:'+colorOf(k.id)+'">'+esc(k.name)+'</h3>'
     +'<span class="badge">💵 $'+(state.dollars[k.id]||0)+'</span></div></div>';
 }
+
+function openModal(html){
+  $('modalRoot').innerHTML='<div class="modal-back" id="modalBack"><div class="modal">'+html
+    +'<div class="close-row"><button class="act blue" id="modalClose">닫기 ✕</button></div></div></div>';
+  $('modalClose').onclick=closeModal;
+  $('modalBack').onclick=function(e){if(e.target.id==='modalBack')closeModal()};
+  bindDetailClicks();
+}
+function closeModal(){$('modalRoot').innerHTML=''}
+function supplyList(memberId,dateStr){
+  var sup=state.supplies.filter(function(s){return s.memberId===memberId&&s.date===dateStr});
+  return sup.length?sup.map(function(s){return '🎒 '+esc(s.title)}).join('<br>'):'<span class="empty">준비물 없음</span>';
+}
+function kidEventList(memberId,dateStr){
+  var ev=state.events.filter(function(e){return e.memberId===memberId&&e.date===dateStr})
+    .sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
+  if(!ev.length)return '<p class="empty">🌈 일정이 없어요.</p>';
+  return ev.map(function(e){
+    return '<div class="event clickable" data-event="'+esc(e.id)+'" role="button"><span class="time">'+esc(e.time||'종일')+'</span><span>'+esc(e.title)+'</span></div>';
+  }).join('');
+}
+function kidDetail(kidId){
+  var k=member(kidId),st=questStats(kidId);
+  var qs=state.quests[kidId]||[];
+  openModal(kidCardHead(k)+progressBar(st.done,st.total,colorOf(kidId))
+    +'<div class="detail-sec"><h3>📌 오늘 일정</h3>'+kidEventList(kidId,todayStr(0))+'</div>'
+    +'<div class="detail-sec"><h3>🌅 내일 일정</h3>'+kidEventList(kidId,todayStr(1))+'</div>'
+    +'<div class="detail-sec"><h3>🎒 오늘 준비물</h3>'+supplyList(kidId,todayStr(0))
+    +'<h3 style="margin-top:12px">🎒 내일 준비물</h3>'+supplyList(kidId,todayStr(1))+'</div>'
+    +'<div class="detail-sec"><h3>⭐ 오늘 퀘스트</h3>'
+    +(qs.length?qs.map(function(q){var d=q.doneDates&&q.doneDates[todayStr(0)];
+      return '<div class="quest'+(d?' done':'')+'"><span class="check">'+(d?'✓':'')+'</span><span class="qtitle">'+esc(q.title)+'</span></div>'}).join('')
+      :'<p class="empty">퀘스트가 없어요.</p>')+'</div>'
+    +'<p><button class="act" id="kidMsgBtn">💌 아빠·엄마에게 메시지 남기기</button></p>');
+  $('kidMsgBtn').onclick=function(){msgFrom=kidId;tab='msg';closeModal();render();window.scrollTo(0,0)};
+}
+function eventDetail(eventId){
+  var e=state.events.filter(function(x){return x.id===eventId})[0];
+  if(!e)return;
+  openModal('<h2>📌 '+esc(e.title)+'</h2>'
+    +'<p class="kid-meta">'+avatarOf(e.memberId)+' <b>'+esc(member(e.memberId).name)+'</b></p>'
+    +'<p class="kid-meta">📅 '+esc(e.date)+' · ⏰ '+esc(e.time||'종일')+'</p>'
+    +'<div class="detail-sec"><h3>🎒 그날 준비물</h3>'+supplyList(e.memberId,e.date)+'</div>');
+}
+function dateDetail(dateStr){
+  var d=new Date(dateStr+'T00:00:00');
+  openModal('<h2>🗓️ '+(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+['일','월','화','수','목','금','토'][d.getDay()]+')'
+    +(dateStr===todayStr(0)?' <span class="badge green">오늘</span>':'')+'</h2>'+eventList(dateStr));
+}
+function bindDetailClicks(){
+  document.querySelectorAll('[data-kid-card]').forEach(function(el){
+    el.onclick=function(ev){if(ev.target.closest('button'))return;kidDetail(el.dataset.kidCard)};
+  });
+  document.querySelectorAll('[data-event]').forEach(function(el){
+    el.onclick=function(ev){ev.stopPropagation();eventDetail(el.dataset.event)};
+  });
+  document.querySelectorAll('[data-date]').forEach(function(el){
+    el.onclick=function(){dateDetail(el.dataset.date)};
+  });
+}
 function vToday(){
-  var html='<div class="card"><h2>📌 오늘 일정</h2>'+eventList(todayStr(0))+'</div>';
-  if(parent)html+='<div class="card"><h2>⚡ 한 줄 빠른 등록</h2><div class="row"><input id="quick" placeholder="예: 토요일 2시 둘째 축구 / 내일 하은 준비물 색종이 / 장보기 우유"><button class="act blue" id="quickBtn">해석</button></div><div id="quickCard"></div></div>';
-  html+='<div class="grid">'+kids().map(function(k){
+  var html='<div class="today-layout"><div class="card"><h2>📌 오늘 일정</h2>'+eventList(todayStr(0))
+    +'<h2 style="margin-top:20px">🌅 내일 일정</h2>'+eventList(todayStr(1))+'</div><div>';
+  if(parent)html+='<div class="card"><h2>⚡ 한 줄 빠른 등록</h2><div class="row"><input id="quick" placeholder="예: 토요일 2시 둘째 축구 / 내일 하은 준비물 색종이"><button class="act blue" id="quickBtn">해석</button></div><div id="quickCard"></div></div>';
+  html+='<div class="kids-grid">'+kids().map(function(k){
     var sup=state.supplies.filter(function(s){return s.memberId===k.id&&(s.date===todayStr(0)||s.date===todayStr(1))});
     var st=questStats(k.id);
-    return '<div class="card" style="border-top:8px solid '+colorOf(k.id)+'">'+kidCardHead(k)
+    return '<div class="card kid-card clickable" data-kid-card="'+k.id+'" role="button" style="border-top:8px solid '+colorOf(k.id)+'">'+kidCardHead(k)
       +'<p class="kid-meta">🎒 준비물: '+(sup.length?sup.map(function(s){return esc(s.title)+'('+s.date.slice(5)+')'}).join(', '):'없음')+'</p>'
       +progressBar(st.done,st.total,colorOf(k.id))
       +'<p style="margin:12px 0 0"><button class="ghost" data-ask="'+k.id+'">🔮 내일 수업·준비물 묻기</button></p>'
       +'<div class="answer" id="ans-'+k.id+'"></div></div>';
-  }).join('')+'</div>';
+  }).join('')+'</div></div></div>';
   $('view').innerHTML=html;
   kids().forEach(function(k){
     document.querySelector('[data-ask="'+k.id+'"]').onclick=function(){
@@ -329,7 +476,7 @@ function vToday(){
   if(parent)$('quickBtn').onclick=function(){
     var p=L.parseQuickInput($('quick').value);
     if(!p)return;
-    var label=p.type==='shopping'?'🛒 장보기: '+p.title:p.type==='supply'?'🎒 준비물: '+member(p.memberId).name+' '+p.date+' '+p.title:'📌 일정: '+member(p.memberId).name+' '+p.date+' '+(p.time||'')+' '+p.title;
+    var label=p.type==='shopping'?'장보기: '+p.title:p.type==='supply'?'🎒 준비물: '+member(p.memberId).name+' '+p.date+' '+p.title:'📌 일정: '+member(p.memberId).name+' '+p.date+' '+(p.time||'')+' '+p.title;
     $('quickCard').innerHTML='<div class="answer show">'+esc(label)+'</div><p style="margin:12px 0 0"><button class="act" id="quickOk">확인하고 저장 ✅</button></p>';
     $('quickOk').onclick=function(){
       var id='x'+Date.now();
@@ -396,42 +543,116 @@ function vVacation(){
     state.quests[b.dataset.addq].push({id:'q'+Date.now(),title:v,doneDates:{},grades:{}});save();render();
   }});
 }
+function calToggleHtml(){
+  return '<div class="cal-toggle"><button data-calmode="month" class="'+(calMode==='month'?'on':'')+'">📆 월 보기</button>'
+    +'<button data-calmode="week" class="'+(calMode==='week'?'on':'')+'">🗓️ 주 보기</button></div>';
+}
 function vCalendar(){
-  var html='<div class="card"><h2>🗓️ 이번 주</h2>';
-  for(var i=0;i<7;i++){
-    var d=new Date();d.setDate(d.getDate()-d.getDay()+i);
-    var ds=L.fmtDate(d);
-    var isToday=ds===todayStr(0);
-    html+='<div class="day-head'+(isToday?' today':'')+'">'+(isToday?'👉 ':'')+ds.slice(5)+' ('+['일','월','화','수','목','금','토'][i]+')'+(isToday?' <span class="badge green">오늘</span>':'')+'</div>'+eventList(ds);
+  var html='<div class="card"><h2>🗓️ 달력</h2>'+calToggleHtml();
+  if(calMode==='month'){
+    var y=calCursor.getFullYear(),mo=calCursor.getMonth();
+    var first=new Date(y,mo,1),start=new Date(y,mo,1-first.getDay());
+    html+='<div class="cal-nav"><button class="ghost" id="calPrev">◀ 이전 달</button>'
+      +'<h3>'+y+'년 '+(mo+1)+'월</h3>'
+      +'<button class="ghost" id="calToday">오늘</button>'
+      +'<button class="ghost" id="calNext">다음 달 ▶</button></div>';
+    html+='<div class="month-grid">'+['일','월','화','수','목','금','토'].map(function(d,i){
+      return '<div class="month-dow'+(i===0?' sun':i===6?' sat':'')+'">'+d+'</div>'}).join('');
+    for(var i=0;i<42;i++){
+      var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
+      var ds=L.fmtDate(d);
+      var ev=state.events.filter(function(e){return e.date===ds})
+        .sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
+      html+='<div class="month-cell'+(d.getMonth()!==mo?' other':'')+(ds===todayStr(0)?' today':'')+'" data-date="'+ds+'" role="button">'
+        +'<span class="dnum">'+d.getDate()+'</span>'
+        +ev.slice(0,3).map(function(e){
+          return '<span class="chip" style="background:'+colorOf(e.memberId)+'">'+esc((e.time?e.time+' ':'')+e.title)+'</span>'}).join('')
+        +(ev.length>3?'<span class="chip more">+'+(ev.length-3)+'개 더</span>':'')
+        +'</div>';
+    }
+    html+='</div><p class="empty">날짜를 터치하면 그날 일정을 자세히 볼 수 있어요 👆</p>';
+  }else{
+    var base=new Date(calCursor.getFullYear(),calCursor.getMonth(),calCursor.getDate());
+    var sun=new Date(base);sun.setDate(base.getDate()-base.getDay());
+    html+='<div class="cal-nav"><button class="ghost" id="calPrev">◀ 이전 주</button>'
+      +'<h3>'+(sun.getMonth()+1)+'월 '+sun.getDate()+'일 주</h3>'
+      +'<button class="ghost" id="calToday">오늘</button>'
+      +'<button class="ghost" id="calNext">다음 주 ▶</button></div>';
+    html+='<div class="week-grid">';
+    for(var j=0;j<7;j++){
+      var wd=new Date(sun.getFullYear(),sun.getMonth(),sun.getDate()+j);
+      var wds=L.fmtDate(wd),isToday=wds===todayStr(0);
+      html+='<div class="week-day'+(isToday?' today':'')+'"><div class="day-head'+(isToday?' today':'')+'" style="margin-top:0">'
+        +(isToday?'👉 ':'')+(wd.getMonth()+1)+'/'+wd.getDate()+' ('+['일','월','화','수','목','금','토'][j]+')'
+        +(isToday?' <span class="badge green">오늘</span>':'')+'</div>'+eventList(wds)+'</div>';
+    }
+    html+='</div>';
   }
   $('view').innerHTML=html+'</div>';
+  document.querySelectorAll('[data-calmode]').forEach(function(b){
+    b.onclick=function(){calMode=b.dataset.calmode;render()};
+  });
+  $('calPrev').onclick=function(){shiftCal(-1)};
+  $('calNext').onclick=function(){shiftCal(1)};
+  $('calToday').onclick=function(){calCursor=new Date();render()};
 }
-function vAsk(){
-  var html='<div class="card"><h2>🙏 부탁 남기기</h2><div class="row"><select id="reqKid" style="flex:0 0 130px">'
-    +kids().map(function(k){return '<option value="'+k.id+'">'+avatarOf(k.id)+' '+esc(k.name)+'</option>'}).join('')+'</select>'
-    +'<input id="reqText" placeholder="엄마·아빠에게 부탁"><button class="act" id="reqBtn">남기기</button></div>'
-    +(state.requests.length?state.requests.map(function(r){
-      var badgeCls=r.status==='승인'?'green':r.status==='거절'?'red':'blue';
-      var btns=parent&&r.status==='대기'
-        ?'<button class="ghost" data-approve="'+r.id+'">✅ 승인</button><button class="ghost red" data-reject="'+r.id+'">❌ 거절</button>':'';
-      return '<div class="item-row"><span>'+avatarOf(r.memberId)+'</span><span class="grow"><b>'+esc(member(r.memberId).name)+'</b>: '+esc(r.text)+'</span>'
-        +'<span class="badge '+badgeCls+'">'+esc(r.status)+'</span>'+btns+'</div>';
-    }).join(''):'<p class="empty">💌 아직 부탁이 없어요.</p>')
-    +'</div>';
-  html+='<div class="card"><h2>🛒 장보기</h2><div class="row"><input id="shopText" placeholder="떨어진 것"><button class="act blue" id="shopBtn">추가</button></div>'
-    +(state.shopping.length?state.shopping.map(function(s){
-      return '<div class="item-row'+(s.done?' done':'')+'"><button class="mini-check" data-shop="'+s.id+'" aria-label="장보기 완료 체크">'+(s.done?'✓':'')+'</button>'
-        +'<span class="grow">'+esc(s.title)+'</span></div>';
-    }).join(''):'<p class="empty">🧺 장볼 게 없어요.</p>')
-    +'</div>';
+function shiftCal(dir){
+  if(calMode==='month')calCursor=new Date(calCursor.getFullYear(),calCursor.getMonth()+dir,1);
+  else{var d=new Date(calCursor);d.setDate(d.getDate()+dir*7);calCursor=d}
+  render();
+}
+function msgItemHtml(r){
+  var read=r.read||r.status==='승인'||r.status==='거절';
+  var badge=!read?'<span class="badge">💌 새 메시지</span>'
+    :r.reply?'<span class="badge green">💬 답장 있음</span>':'<span class="badge blue">읽음</span>';
+  if(r.status==='승인')badge='<span class="badge green">✅ 승인</span>';
+  if(r.status==='거절')badge='<span class="badge red">❌ 거절</span>';
+  var parentBtns='';
+  if(parent){
+    parentBtns='<div class="row" style="margin-top:10px">'
+      +(!read?'<button class="ghost" data-read="'+r.id+'">👀 읽음 표시</button>':'')
+      +'<input id="reply-'+r.id+'" placeholder="답장 쓰기" value="'+esc(r.reply||'')+'">'
+      +'<button class="act blue" data-reply="'+r.id+'">답장</button></div>';
+  }
+  return '<div class="msg-item'+(!read?' unread':'')+'">'
+    +'<div>'+avatarOf(r.memberId)+' <b>'+esc(member(r.memberId).name)+'</b> '+badge+'</div>'
+    +'<div class="msg-text">'+esc(r.text)+'</div>'
+    +(r.reply?'<div class="msg-reply">'+avatarOf(r.to||'dad')+' <b>'+esc(member(r.to||'dad').name)+'</b>: '+esc(r.reply)+'</div>':'')
+    +parentBtns+'</div>';
+}
+function vMsg(){
+  if(!msgFrom||!kids().some(function(k){return k.id===msgFrom}))msgFrom=kids()[0].id;
+  var html='<div class="card"><h2>💌 메시지 남기기</h2>'
+    +'<p class="kid-meta">누구에게 보낼까요?</p><div class="pick-row">'
+    +'<button class="pick'+(msgTo==='dad'?' on-dad':'')+'" data-msgto="dad"><span class="pick-emoji">🦸</span>아빠에게</button>'
+    +'<button class="pick'+(msgTo==='mom'?' on-mom':'')+'" data-msgto="mom"><span class="pick-emoji">🦸‍♀️</span>엄마에게</button></div>'
+    +'<p class="kid-meta">누가 보낼까요?</p><div class="pick-row">'
+    +kids().map(function(k){
+      return '<button class="pick'+(msgFrom===k.id?' on-kid':'')+'" data-msgfrom="'+k.id+'"><span class="pick-emoji">'+avatarOf(k.id)+'</span>'+esc(k.name)+'</button>';
+    }).join('')+'</div>'
+    +'<textarea id="msgText" rows="3" placeholder="아빠·엄마에게 하고 싶은 말을 적어보세요 ✏️"></textarea>'
+    +'<p style="margin:14px 0 0"><button class="act" id="msgBtn" style="width:100%;padding:18px;font-size:21px">💌 메시지 보내기</button></p></div>';
+  html+='<div class="msg-grid">'
+    +['dad','mom'].map(function(to){
+      var list=state.requests.filter(function(r){return (r.to||'dad')===to}).slice().reverse();
+      return '<div class="card" style="border-top:8px solid '+colorOf(to)+'"><h2>'+avatarOf(to)+' '+member(to).name+' 메시지함</h2>'
+        +(list.length?list.map(msgItemHtml).join(''):'<p class="empty">💌 아직 메시지가 없어요.</p>')+'</div>';
+    }).join('')+'</div>';
   $('view').innerHTML=html;
-  $('reqBtn').onclick=function(){var v=$('reqText').value.trim();if(!v)return;state.requests.push({id:'r'+Date.now(),memberId:$('reqKid').value,text:v,status:'대기'});save();render();};
-  $('shopBtn').onclick=function(){var v=$('shopText').value.trim();if(!v)return;state.shopping.push({id:'s'+Date.now(),title:v,done:false});save();render();};
-  document.querySelectorAll('[data-shop]').forEach(function(btn){btn.onclick=function(){
-    var s=state.shopping.filter(function(x){return x.id===btn.dataset.shop})[0];s.done=!s.done;save();render();
+  document.querySelectorAll('[data-msgto]').forEach(function(b){b.onclick=function(){msgTo=b.dataset.msgto;render()}});
+  document.querySelectorAll('[data-msgfrom]').forEach(function(b){b.onclick=function(){msgFrom=b.dataset.msgfrom;render()}});
+  $('msgBtn').onclick=function(){
+    var v=$('msgText').value.trim();if(!v){alert('메시지를 적어주세요!');return}
+    state.requests.push({id:'r'+Date.now(),memberId:msgFrom,to:msgTo,text:v,status:'대기',read:false,reply:'',createdAt:new Date().toISOString()});
+    save();render();celebrate('💌 '+member(msgTo).name+'에게 메시지 보냈어요!');
+  };
+  document.querySelectorAll('[data-read]').forEach(function(b){b.onclick=function(){
+    state.requests.filter(function(r){return r.id===b.dataset.read})[0].read=true;save();render();
   }});
-  document.querySelectorAll('[data-approve]').forEach(function(b){b.onclick=function(){state.requests.filter(function(r){return r.id===b.dataset.approve})[0].status='승인';save();render();celebrate('✅ 부탁 승인!');}});
-  document.querySelectorAll('[data-reject]').forEach(function(b){b.onclick=function(){state.requests.filter(function(r){return r.id===b.dataset.reject})[0].status='거절';save();render();}});
+  document.querySelectorAll('[data-reply]').forEach(function(b){b.onclick=function(){
+    var r=state.requests.filter(function(x){return x.id===b.dataset.reply})[0];
+    r.reply=$('reply-'+r.id).value.trim();r.read=true;save();render();celebrate('💬 답장 보냈어요!');
+  }});
 }
 $('parentBtn').onclick=function(){
   if(parent){parent=null;render();return}
