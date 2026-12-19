@@ -373,8 +373,12 @@ button.act.red{background:var(--red);border-bottom-color:var(--red-d)}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:#fff;border-radius:14px;
   padding:8px 13px;font-size:16px;font-weight:900;color:var(--muted)}
-#settingsBox{display:none;border-top:2px dashed var(--line);margin-top:14px;padding-top:6px}
-#settingsBox.open{display:block}
+#settingsBtn[hidden]{display:none!important}
+#settingsBtn.on{background:#d7ffb8;border-color:var(--green);color:var(--green-d)}
+#settingsArea:empty{display:none}
+#settingsArea{padding:12px calc(18px + env(safe-area-inset-right)) 0 calc(18px + env(safe-area-inset-left))}
+#settingsBox{border:3px solid var(--line);border-bottom-width:6px;border-radius:24px;background:#fff;padding:6px 20px 18px;margin:0 auto;max-width:1366px}
+.settings-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 /* v0.8 구글캘린더 가져오기 */
 .gcal-list{max-height:320px;overflow-y:auto;border:2px solid var(--line);border-radius:16px;padding:8px 12px;margin:8px 0;background:#fff}
 .gcal-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px dashed var(--line);font-size:16px;font-weight:700}
@@ -439,10 +443,12 @@ button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:
     <span id="saveState"></span>
     <button class="sound" id="refreshBtn" title="새로고침" aria-label="새로고침">🔄</button>
     <button class="sound" id="soundBtn" title="소리 켜기/끄기" aria-label="소리 켜기 끄기">🔊</button>
+    <button class="sound" id="settingsBtn" title="연동·연락처 설정" aria-label="연동·연락처 설정" aria-expanded="false" hidden>⚙️</button>
     <button class="parent" id="parentBtn">부모 모드</button>
   </div>
 </header>
 <div id="parentBanner"></div>
+<div id="settingsArea"></div>
 <main id="view"></main>
 <nav id="tabs"></nav>
 </div>
@@ -601,7 +607,7 @@ document.addEventListener('click',function(e){
   if(e.target.closest('.pin-pad'))return;
   var el=e.target.closest('button,.clickable,.month-cell');
   if(!el||el.disabled)return;
-  if(el.hasAttribute('data-check')||el.id==='soundBtn')return;
+  if(el.hasAttribute('data-check')||el.id==='soundBtn'||el.id==='settingsBtn')return;
   sndPop();
 },true);
 
@@ -661,6 +667,11 @@ async function boot(){
     if(soundOn)sndSuccess();
   };
   $('refreshBtn').onclick=refreshState;
+  $('settingsBtn').onclick=function(){
+    if(!parent){sndClick();openParentModal();return}
+    settingsOpen=!settingsOpen;sndClick();render();
+    if(settingsOpen)$('settingsArea').scrollIntoView({behavior:'smooth',block:'start'});
+  };
   $('gate').hidden=false;
   if(!API){$('demoNote').textContent='데모 모드: 서버 주소(?api=)가 없어 이 기기에만 저장됩니다.';}
   if(familyCode)$('familyCode').value=familyCode;
@@ -769,6 +780,11 @@ function render(){
   $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · 🌤️ 날씨 연동 예정';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
+  if(!parent)settingsOpen=false;
+  var sb=$('settingsBtn');sb.hidden=!parent;sb.classList.toggle('on',settingsOpen);
+  sb.setAttribute('aria-expanded',settingsOpen?'true':'false');
+  sb.title=settingsOpen?'설정 닫기':'연동·연락처 설정';
+  $('settingsArea').innerHTML=parent&&settingsOpen?settingsHtml():'';
   var banner=$('parentBanner');
   if(parent){banner.className='on';banner.innerHTML=avatarOf(parent,'happy',34)
     +'<span>🎛️ '+esc(member(parent).name)+' 부모모드 켜짐 · 별도 앱이 아니라 이 앱에서 일정·할일·메시지를 컨트롤해요</span>'
@@ -786,6 +802,7 @@ function render(){
   Array.prototype.forEach.call($('tabs').children,function(b){b.onclick=function(){tab=b.dataset.tab;render();window.scrollTo(0,0)}});
   document.body.dataset.tab=tab;document.body.classList.toggle('parent-on',!!parent);
   ({today:vToday,vacation:vVacation,calendar:vCalendar,msg:vMsg})[tab]();
+  bindSettings();
   bindDetailClicks();
 }
 function repeatLabel(e){
@@ -1207,7 +1224,7 @@ function bindGcal(){
 function parentPanelHtml(){
   var unread=state.requests.filter(function(r){return !r.read&&r.status!=='승인'&&r.status!=='거절'}).length;
   return '<div class="card parent-panel"><div class="panel-head"><h2>🎛️ 부모 컨트롤</h2>'
-    +'<button class="icon-btn" id="settingsToggle" title="연동·연락처 설정">'+(settingsOpen?'⚙️ 설정 닫기':'⚙️ 설정')+'</button></div>'
+    +'<span class="kid-meta">연동·연락처는 위 ⚙️</span></div>'
     +'<p class="kid-meta">'+avatarOf(parent,'happy',34)+' <b>'+esc(member(parent).name)+' 부모모드</b> · '
     +'부모 폰용 앱이 따로 있는 게 아니에요. 같은 링크를 부모 폰·패드·컴퓨터에서 열고 PIN으로 부모모드를 켜면 여기서 다 컨트롤해요.</p>'
     +'<div class="panel-btns">'
@@ -1221,7 +1238,11 @@ function parentPanelHtml(){
     +'<div class="row"><input id="quick" placeholder="예: 토요일 2시 둘째 축구 / 내일 하은 준비물 색종이"><button class="act blue" id="quickBtn">해석</button></div>'
     +'<div id="quickCard"></div>'
     +questSummaryHtml()
-    +'<div id="settingsBox"'+(settingsOpen?' class="open"':'')+'><h3>📅 구글캘린더 가져오기</h3>'
+    +'</div>';
+}
+function settingsHtml(){
+  return '<div id="settingsBox"><div class="settings-head"><h2>⚙️ 연동·연락처 설정</h2>'
+    +'<button class="icon-btn" id="settingsClose">닫기 ✕</button></div><h3>📅 구글캘린더 가져오기</h3>'
     +gcalHtml()
     +'<h3>🏖️ 방학 웹앱 연동</h3>'
     +'<p class="kid-meta">'+(vacLinked()?'✅ 연동 중이에요. 퀘스트 체크·평가·달러가 방학앱과 함께 저장돼요.':vacCode?'연동 코드를 저장했지만 아직 연결되지 않았어요. '+(vacMsg||''):'방학앱 가족 코드를 입력하면 퀘스트·달러·평가가 연동돼요.')+' 코드는 이 기기에만 저장되고, 기기마다 한 번씩 입력해야 해요.</p>'
@@ -1235,20 +1256,12 @@ function parentPanelHtml(){
         +(contacts[id]?'<button class="ghost" data-contact-clear="'+id+'">삭제</button>':'')+'</div>'
         +(contacts[id]?'<p class="kid-meta">✅ '+esc(member(id).name)+' 연락처 저장됨: '+esc(L.maskContact(contacts[id]))+'</p>':'');
     }).join('')
-    +'</div></div>';
+    +'</div>';
 }
-function bindParentPanel(){
-  if(!parent||!$('panelEvent'))return;
-  $('settingsToggle').onclick=function(){
-    settingsOpen=!settingsOpen;
-    $('settingsBox').classList.toggle('open',settingsOpen);
-    $('settingsToggle').textContent=settingsOpen?'⚙️ 설정 닫기':'⚙️ 설정';
-  };
+function bindSettings(){
+  if(!parent||!settingsOpen||!$('settingsBox'))return;
+  $('settingsClose').onclick=function(){settingsOpen=false;sndClick();render()};
   bindGcal();
-  $('panelEvent').onclick=function(){openEventForm(null,null,todayStr(0))};
-  $('panelSupply').onclick=openSupplyForm;
-  $('panelQuest').onclick=openQuestForm;
-  $('panelMsg').onclick=function(){tab='msg';render();window.scrollTo(0,0)};
   $('vacCodeBtn').onclick=async function(){
     var v=$('vacCodeInput').value.trim();if(!v)return;
     vacCode=v;localStorage.setItem('fd_vac_code',v);
@@ -1267,9 +1280,16 @@ function bindParentPanel(){
   document.querySelectorAll('[data-contact-clear]').forEach(function(b){b.onclick=function(){
     contacts[b.dataset.contactClear]='';saveContacts();render();toastMsg('연락처를 지웠어요','normal');
   }});
+}
+function bindParentPanel(){
+  if(!parent||!$('panelEvent'))return;
+  $('panelEvent').onclick=function(){openEventForm(null,null,todayStr(0))};
+  $('panelSupply').onclick=openSupplyForm;
+  $('panelQuest').onclick=openQuestForm;
+  $('panelMsg').onclick=function(){tab='msg';render();window.scrollTo(0,0)};
   $('panelPin').onclick=function(){
     var who=parent;
-    state.settings.parentPinHash[who]='';save();parent=null;render();
+    state.settings.parentPinHash[who]='';save();parent=null;settingsOpen=false;render();
     toastMsg('새 PIN을 정해 주세요','normal');openParentModal();
   };
 }
@@ -1691,7 +1711,7 @@ function finishParent(who,msg){
   parent=who;pinState=null;closeModal();render();sndSuccess();toastMsg(msg,'cheer');
 }
 $('parentBtn').onclick=function(){
-  if(parent){parent=null;render();sndClick();toastMsg('부모 모드를 껐어요','normal');return}
+  if(parent){parent=null;settingsOpen=false;render();sndClick();toastMsg('부모 모드를 껐어요','normal');return}
   openParentModal();
 };
 boot();
