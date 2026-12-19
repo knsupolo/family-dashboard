@@ -313,6 +313,28 @@ body.modal-open{overflow:hidden}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
 .toast{display:flex;align-items:center;gap:10px}
 .empty-char{text-align:center;padding:10px 0}
+/* ---------- v0.4: 부모 컨트롤 / 일정 수정·반복 ---------- */
+#parentBanner{display:none;background:linear-gradient(90deg,#f3e8ff,#ddf4ff);border-bottom:3px solid var(--purple);
+  padding:10px 18px;font-size:17px;font-weight:800;color:#5b21b6;align-items:center;gap:10px;flex-wrap:wrap}
+#parentBanner.on{display:flex}
+.parent-panel{border:3px solid var(--purple)!important;background:#fbf7ff}
+.parent-panel h2{color:#7c3aed}
+.panel-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.panel-btns button{border:2px solid var(--line);border-bottom-width:5px;background:#fff;border-radius:18px;
+  padding:16px 8px;font-size:18px;color:var(--ink)}
+button.act.red{background:var(--red);border-bottom-color:var(--red-d)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.form-grid .full{grid-column:1/-1}
+.form-grid label{font-size:16px;font-weight:800;color:var(--muted);display:block}
+.form-grid label>*{margin-top:6px}
+.scope-row{display:flex;gap:10px;margin:12px 0}
+.scope-row button{flex:1}
+.repeat-badge{background:#f3e8ff;color:#7c3aed;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:800;white-space:nowrap}
+.summary-row{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-bottom-width:4px;
+  border-radius:18px;padding:12px 14px;margin:10px 0;background:#fff}
+.summary-row .grow{flex:1;min-width:0}
+.summary-row .remain{font-size:15px;color:var(--muted);font-weight:700}
+@media (max-width:640px){.form-grid{grid-template-columns:1fr}}
 </style></head><body>
 <div id="gate" hidden>
   <div class="gate-card">
@@ -338,6 +360,7 @@ body.modal-open{overflow:hidden}
     <button class="parent" id="parentBtn">부모 모드</button>
   </div>
 </header>
+<div id="parentBanner"></div>
 <main id="view"></main>
 <nav id="tabs"></nav>
 </div>
@@ -563,11 +586,11 @@ async function enter(){
       }else{
         var loaded=await apiPost({action:'load',familyCode:familyCode});
         if(!loaded.ok)throw new Error(loaded.error==='bad_family_code'?'가족 코드가 맞지 않습니다.':loaded.error);
-        state=loaded.state;version=loaded.version;
+        state=L.migrateState(loaded.state);version=loaded.version;
       }
     }else{
       var raw=localStorage.getItem('fd_state');
-      state=raw?JSON.parse(raw):L.defaultState();version=1;
+      state=L.migrateState(raw?JSON.parse(raw):L.defaultState());version=1;
     }
   }catch(e){hideLoading();btn.disabled=false;btn.textContent='들어가기 ▶';sndError();$('gateMsg').textContent='연결 실패: '+e.message;return}
   hideLoading();btn.disabled=false;btn.textContent='들어가기 ▶';
@@ -581,7 +604,7 @@ async function refreshState(){
   try{
     var loaded=await apiPost({action:'load',familyCode:familyCode});
     if(!loaded.ok)throw new Error(loaded.error);
-    state=loaded.state;version=loaded.version;render();sndSuccess();toastMsg('최신 내용으로 새로고침했어요!','happy');
+    state=L.migrateState(loaded.state);version=loaded.version;render();sndSuccess();toastMsg('최신 내용으로 새로고침했어요!','happy');
   }catch(e){sndError();toastMsg('새로고침 실패: '+e.message,'normal')}
   hideLoading();
 }
@@ -593,7 +616,7 @@ function save(){
     try{
       if(API){
         var r=await apiPost({action:'save',familyCode:familyCode,baseVersion:version,state:state});
-        if(!r.ok&&r.error==='version_conflict'){state=r.state;version=r.version;$('saveState').textContent='🔄 다른 기기 변경 반영됨';render();return}
+        if(!r.ok&&r.error==='version_conflict'){state=L.migrateState(r.state);version=r.version;$('saveState').textContent='🔄 다른 기기 변경 반영됨';render();return}
         if(!r.ok)throw new Error(r.error);
         version=r.version;
       }else localStorage.setItem('fd_state',JSON.stringify(state));
@@ -606,6 +629,11 @@ function render(){
   $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · 🌤️ 날씨 연동 예정';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
+  var banner=$('parentBanner');
+  if(parent){banner.className='on';banner.innerHTML=avatarOf(parent,'happy',34)
+    +'<span>🎛️ '+esc(member(parent).name)+' 부모모드 켜짐 · 별도 앱이 아니라 이 앱에서 일정·할일·메시지·평가를 컨트롤해요</span>'
+    +'<span class="badge blue">아이 모드에서는 보기·체크·메시지만 가능</span>';}
+  else{banner.className='';banner.innerHTML='';}
   var totalDone=0,totalQuests=0,totalDollars=0;
   kids().forEach(function(k){var s=questStats(k.id);totalDone+=s.done;totalQuests+=s.total;totalDollars+=(state.dollars[k.id]||0)});
   $('streakPill').textContent='🔥 '+totalDone+'/'+totalQuests;
@@ -619,13 +647,19 @@ function render(){
   ({today:vToday,vacation:vVacation,calendar:vCalendar,msg:vMsg})[tab]();
   bindDetailClicks();
 }
+function repeatLabel(e){
+  if(!L.isRecurring(e))return '';
+  var base={daily:'매일',weekly:'매주',monthly:'매월'}[e.repeat];
+  return '🔁 '+base+(e.repeatUntil?' · '+e.repeatUntil+'까지':'');
+}
 function eventList(dateStr){
-  var ev=state.events.filter(function(e){return e.date===dateStr}).sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
+  var ev=L.occurrencesOn(state.events,dateStr);
   if(!ev.length)return '<div class="empty-char">'+charSVG('mascot','happy',64)+'<p class="empty">일정이 없어요. 신나는 하루!</p></div>';
   return ev.map(function(e){
-    return '<div class="event clickable" data-event="'+esc(e.id)+'" role="button"><span class="time">'+esc(e.time||'종일')+'</span>'
+    return '<div class="event clickable" data-event="'+esc(e.id)+'" data-occ="'+esc(dateStr)+'" role="button"><span class="time">'+esc(e.time||'종일')+'</span>'
       +'<span class="dot" style="background:'+colorOf(e.memberId)+'"></span>'
-      +'<span>'+avatarOf(e.memberId)+' '+esc(member(e.memberId).name)+' · '+esc(e.title)+'</span></div>';
+      +'<span>'+avatarOf(e.memberId)+' '+esc(member(e.memberId).name)+' · '+esc(e.title)+'</span>'
+      +(e.isRecurring?'<span class="repeat-badge">'+esc(repeatLabel(e))+'</span>':'')+'</div>';
   }).join('');
 }
 function kidCardHead(k){
@@ -660,11 +694,11 @@ function supplyList(memberId,dateStr){
   return sup.length?sup.map(function(s){return '🎒 '+esc(s.title)}).join('<br>'):'<span class="empty">준비물 없음</span>';
 }
 function kidEventList(memberId,dateStr){
-  var ev=state.events.filter(function(e){return e.memberId===memberId&&e.date===dateStr})
-    .sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
+  var ev=L.occurrencesOn(state.events,dateStr).filter(function(e){return e.memberId===memberId});
   if(!ev.length)return '<p class="empty">🌈 일정이 없어요.</p>';
   return ev.map(function(e){
-    return '<div class="event clickable" data-event="'+esc(e.id)+'" role="button"><span class="time">'+esc(e.time||'종일')+'</span><span>'+esc(e.title)+'</span></div>';
+    return '<div class="event clickable" data-event="'+esc(e.id)+'" data-occ="'+esc(dateStr)+'" role="button"><span class="time">'+esc(e.time||'종일')+'</span><span>'+esc(e.title)+'</span>'
+      +(e.isRecurring?'<span class="repeat-badge">'+esc(repeatLabel(e))+'</span>':'')+'</div>';
   }).join('');
 }
 function kidDetail(kidId){
@@ -682,25 +716,209 @@ function kidDetail(kidId){
     +'<p><button class="act" id="kidMsgBtn">💌 아빠·엄마에게 메시지 남기기</button></p>');
   $('kidMsgBtn').onclick=function(){msgFrom=kidId;tab='msg';closeModal();render();window.scrollTo(0,0)};
 }
-function eventDetail(eventId){
+function eventDetail(eventId,occDate){
   var e=state.events.filter(function(x){return x.id===eventId})[0];
   if(!e)return;
+  occDate=occDate||e.date;
+  var parentBtns=parent
+    ?'<div class="scope-row"><button class="act blue" id="evEditBtn">✏️ 수정</button>'
+     +'<button class="act red" id="evDelBtn">🗑️ 삭제</button></div>'
+     +'<p class="empty">수정·삭제는 부모모드에서만 보여요.</p>'
+    :'<p class="empty">🔐 일정 수정·삭제는 부모모드(PIN)에서 할 수 있어요.</p>';
   openModal('<h2>📌 '+esc(e.title)+'</h2>'
     +'<p class="kid-meta">'+avatarOf(e.memberId,'normal',36)+' <b>'+esc(member(e.memberId).name)+'</b></p>'
-    +'<p class="kid-meta">📅 '+esc(e.date)+' · ⏰ '+esc(e.time||'종일')+'</p>'
-    +'<div class="detail-sec"><h3>🎒 그날 준비물</h3>'+supplyList(e.memberId,e.date)+'</div>');
+    +'<p class="kid-meta">📅 '+esc(occDate)+' · ⏰ '+esc(e.time||'종일')
+    +(L.isRecurring(e)?' <span class="repeat-badge">'+esc(repeatLabel(e))+'</span>':'')+'</p>'
+    +(L.isRecurring(e)?'<p class="kid-meta">반복 시작일: '+esc(e.date)+'</p>':'')
+    +'<div class="detail-sec"><h3>🎒 준비물</h3>'
+    +(e.supply?'🎒 '+esc(e.supply)+'<br>':'')+supplyList(e.memberId,occDate)+'</div>'
+    +parentBtns);
+  if(parent){
+    $('evEditBtn').onclick=function(){openEventForm(eventId,occDate)};
+    $('evDelBtn').onclick=function(){confirmDeleteEvent(eventId,occDate)};
+  }
+}
+function memberOptions(selected){
+  return state.members.map(function(m){
+    return '<option value="'+m.id+'"'+(m.id===selected?' selected':'')+'>'+esc(m.name)+'</option>';
+  }).join('');
+}
+/* 일정 등록/수정 폼. eventId 없으면 새 일정, occDate는 눌러서 연 발생일 */
+function openEventForm(eventId,occDate,presetDate){
+  if(!parent)return;
+  var e=eventId?state.events.filter(function(x){return x.id===eventId})[0]:null;
+  if(eventId&&!e)return;
+  var recurring=e&&L.isRecurring(e);
+  var scope='one'; /* 반복 일정 수정 기본: 이 일정만 */
+  function draw(){
+    var isOne=recurring&&scope==='one';
+    var dateVal=e?(isOne?(occDate||e.date):e.date):(presetDate||todayStr(0));
+    var repeatVal=isOne?'none':(e?e.repeat||'none':'none');
+    var untilVal=isOne?'':(e?e.repeatUntil||'':'');
+    openModal('<h2>'+(e?'✏️ 일정 수정':'📌 일정 등록')+'</h2>'
+      +(recurring?'<p class="kid-meta">🔁 반복 일정이에요. 어디까지 바꿀까요?</p>'
+        +'<div class="scope-row"><button class="ghost" id="scopeOne">이 일정만 ('+esc(occDate||e.date)+')</button>'
+        +'<button class="ghost" id="scopeAll">전체 반복</button></div>':'')
+      +'<div class="form-grid">'
+      +'<label class="full">제목<input id="evTitle" placeholder="예: 축구 수업" value="'+esc(e?e.title:'')+'"></label>'
+      +'<label>대상<select id="evMember">'+memberOptions(e?e.memberId:'kid1')+'</select></label>'
+      +'<label>'+(recurring&&!isOne?'반복 시작일':'날짜')+'<input id="evDate" type="date" value="'+esc(dateVal)+'"></label>'
+      +'<label>시간 (비우면 종일)<input id="evTime" type="time" value="'+esc(e?e.time||'':'')+'"></label>'
+      +'<label>준비물<input id="evSupply" placeholder="예: 축구공, 물병" value="'+esc(e?e.supply||'':'')+'"></label>'
+      +'<label>반복<select id="evRepeat"'+(isOne?' disabled':'')+'>'
+      +[['none','반복 없음'],['daily','매일'],['weekly','매주'],['monthly','매월']].map(function(o){
+          return '<option value="'+o[0]+'"'+(repeatVal===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')
+      +'</select></label>'
+      +'<label>반복 종료<select id="evUntilMode"'+(isOne?' disabled':'')+'>'
+      +'<option value="none"'+(!untilVal?' selected':'')+'>종료일 없음 (계속)</option>'
+      +'<option value="date"'+(untilVal?' selected':'')+'>종료일 지정</option></select></label>'
+      +'<label class="full">종료일<input id="evUntil" type="date" value="'+esc(untilVal)+'"'+(untilVal?'':' disabled')+'></label>'
+      +'</div>'
+      +'<p class="pin-msg" id="evMsg"></p>'
+      +'<div class="scope-row"><button class="act" id="evSave">저장 ✅</button></div>');
+    if(recurring){
+      var so=$('scopeOne'),sa=$('scopeAll');
+      (scope==='one'?so:sa).style.background='#ddf4ff';
+      (scope==='one'?so:sa).style.borderColor='var(--blue)';
+      so.onclick=function(){scope='one';draw()};
+      sa.onclick=function(){scope='all';draw()};
+    }
+    $('evUntilMode').onchange=function(){$('evUntil').disabled=$('evUntilMode').value!=='date'};
+    $('evSave').onclick=function(){
+      var title=$('evTitle').value.trim(),date=$('evDate').value;
+      if(!title||!date){sndError();$('evMsg').textContent='제목과 날짜를 입력해 주세요.';return}
+      var repeat=$('evRepeat').value;
+      var until=(repeat!=='none'&&$('evUntilMode').value==='date')?$('evUntil').value:'';
+      if(repeat!=='none'&&$('evUntilMode').value==='date'&&!until){
+        sndError();$('evMsg').textContent='종료일을 골라 주세요.';return}
+      if(until&&until<date){sndError();$('evMsg').textContent='종료일이 시작일보다 빨라요.';return}
+      var changes={title:title,memberId:$('evMember').value,date:date,
+        time:$('evTime').value||'',supply:$('evSupply').value.trim(),
+        repeat:repeat,repeatUntil:until};
+      if(!e){
+        changes.id='x'+Date.now();changes.exceptions=[];
+        state.events.push(changes);
+      }else if(recurring&&scope==='one'){
+        L.detachOccurrence(state.events,e.id,occDate||e.date,changes,'x'+Date.now());
+      }else{
+        for(var k in changes)e[k]=changes[k];
+        if(!Array.isArray(e.exceptions))e.exceptions=[];
+      }
+      save();closeModal();render();celebrate('📌 일정 저장했어요!');
+    };
+  }
+  draw();
+}
+function confirmDeleteEvent(eventId,occDate){
+  if(!parent)return;
+  var e=state.events.filter(function(x){return x.id===eventId})[0];
+  if(!e)return;
+  occDate=occDate||e.date;
+  var recurring=L.isRecurring(e);
+  openModal('<h2>🗑️ 일정 삭제</h2>'
+    +'<p class="kid-meta">📌 <b>'+esc(e.title)+'</b> · '+esc(member(e.memberId).name)+' · '+esc(occDate)+'</p>'
+    +(recurring?'<p class="kid-meta">🔁 반복 일정이에요. 어디까지 지울까요?</p>'
+      +'<div class="scope-row"><button class="act blue" id="delOne">이 일정만 삭제</button>'
+      +'<button class="act red" id="delAll">전체 반복 삭제</button></div>'
+      :'<div class="scope-row"><button class="act red" id="delAll">삭제하기</button></div>'));
+  if(recurring)$('delOne').onclick=function(){
+    L.removeEventOccurrence(state.events,eventId,occDate,'one');
+    save();closeModal();render();toastMsg('이 날짜 일정만 지웠어요','happy');
+  };
+  $('delAll').onclick=function(){
+    L.removeEventOccurrence(state.events,eventId,occDate,'all');
+    save();closeModal();render();toastMsg('일정을 지웠어요','happy');
+  };
+}
+function openSupplyForm(){
+  if(!parent)return;
+  openModal('<h2>🎒 준비물 등록</h2><div class="form-grid">'
+    +'<label>대상<select id="supMember">'+memberOptions('kid1')+'</select></label>'
+    +'<label>날짜<input id="supDate" type="date" value="'+todayStr(1)+'"></label>'
+    +'<label class="full">준비물<input id="supTitle" placeholder="예: 색종이, 실내화"></label></div>'
+    +'<p class="pin-msg" id="supMsg"></p>'
+    +'<div class="scope-row"><button class="act" id="supSave">저장 ✅</button></div>');
+  $('supSave').onclick=function(){
+    var t=$('supTitle').value.trim();
+    if(!t||!$('supDate').value){sndError();$('supMsg').textContent='준비물과 날짜를 입력해 주세요.';return}
+    state.supplies.push({id:'s'+Date.now(),memberId:$('supMember').value,date:$('supDate').value,title:t});
+    save();closeModal();render();celebrate('🎒 준비물 등록했어요!');
+  };
+}
+function openQuestForm(){
+  if(!parent)return;
+  openModal('<h2>⭐ 퀘스트(할일) 추가</h2><div class="form-grid">'
+    +'<label>아이<select id="qMember">'+kids().map(function(k){
+        return '<option value="'+k.id+'">'+esc(k.name)+'</option>'}).join('')+'</select></label>'
+    +'<label>할일<input id="qTitle" placeholder="예: 책 20분 읽기"></label></div>'
+    +'<p class="pin-msg" id="qMsg"></p>'
+    +'<div class="scope-row"><button class="act" id="qSave">저장 ✅</button></div>');
+  $('qSave').onclick=function(){
+    var t=$('qTitle').value.trim();
+    if(!t){sndError();$('qMsg').textContent='할일을 입력해 주세요.';return}
+    var kid=$('qMember').value;
+    state.quests[kid]=state.quests[kid]||[];
+    state.quests[kid].push({id:'q'+Date.now(),title:t,doneDates:{},grades:{}});
+    save();closeModal();render();celebrate('⭐ 퀘스트 추가했어요!');
+  };
+}
+function questSummaryHtml(){
+  return '<h3 style="margin-top:16px">✅ 오늘 할일 체크 현황</h3>'+kids().map(function(k){
+    var qs=state.quests[k.id]||[],st=questStats(k.id);
+    var remain=qs.filter(function(q){return !(q.doneDates&&q.doneDates[todayStr(0)])})
+      .map(function(q){return esc(q.title)}).join(', ');
+    return '<div class="summary-row">'+avatarOf(k.id,st.total&&st.done===st.total?'cheer':'normal',44)
+      +'<div class="grow"><b style="color:'+colorOf(k.id)+'">'+esc(k.name)+'</b> '
+      +'<span class="badge '+(st.total&&st.done===st.total?'green':'blue')+'">'+st.done+' / '+st.total+' 완료</span>'
+      +progressBar(st.done,st.total,colorOf(k.id))
+      +'<div class="remain">'+(st.total===0?'퀘스트 없음':remain?'남은 할일: '+remain:'전부 완료 🎉')+'</div></div></div>';
+  }).join('');
+}
+function parentPanelHtml(){
+  var unread=state.requests.filter(function(r){return !r.read&&r.status!=='승인'&&r.status!=='거절'}).length;
+  return '<div class="card parent-panel"><h2>🎛️ 부모 컨트롤</h2>'
+    +'<p class="kid-meta">'+avatarOf(parent,'happy',34)+' <b>'+esc(member(parent).name)+' 부모모드</b> · '
+    +'부모 폰용 앱이 따로 있는 게 아니에요. 같은 링크를 부모 폰·패드·컴퓨터에서 열고 PIN으로 부모모드를 켜면 여기서 다 컨트롤해요.</p>'
+    +'<div class="panel-btns">'
+    +'<button id="panelEvent">📌 일정 등록</button>'
+    +'<button id="panelSupply">🎒 준비물 등록</button>'
+    +'<button id="panelQuest">⭐ 할일 추가</button>'
+    +'<button id="panelMsg">💌 메시지 답장'+(unread?' ('+unread+')':'')+'</button>'
+    +'<button id="panelGrade">🏆 퀘스트 평가</button>'
+    +'<button id="panelPin">🔐 내 PIN 변경</button>'
+    +'</div>'
+    +'<h3>⚡ 한 줄 빠른 등록</h3>'
+    +'<div class="row"><input id="quick" placeholder="예: 토요일 2시 둘째 축구 / 내일 하은 준비물 색종이"><button class="act blue" id="quickBtn">해석</button></div>'
+    +'<div id="quickCard"></div>'
+    +questSummaryHtml()
+    +'</div>';
+}
+function bindParentPanel(){
+  if(!parent||!$('panelEvent'))return;
+  $('panelEvent').onclick=function(){openEventForm(null,null,todayStr(0))};
+  $('panelSupply').onclick=openSupplyForm;
+  $('panelQuest').onclick=openQuestForm;
+  $('panelMsg').onclick=function(){tab='msg';render();window.scrollTo(0,0)};
+  $('panelGrade').onclick=function(){tab='vacation';render();window.scrollTo(0,0)};
+  $('panelPin').onclick=function(){
+    var who=parent;
+    state.settings.parentPinHash[who]='';save();parent=null;render();
+    toastMsg('새 PIN을 정해 주세요','normal');openParentModal();
+  };
 }
 function dateDetail(dateStr){
   var d=new Date(dateStr+'T00:00:00');
   openModal('<h2>🗓️ '+(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+['일','월','화','수','목','금','토'][d.getDay()]+')'
-    +(dateStr===todayStr(0)?' <span class="badge green">오늘</span>':'')+'</h2>'+eventList(dateStr));
+    +(dateStr===todayStr(0)?' <span class="badge green">오늘</span>':'')+'</h2>'+eventList(dateStr)
+    +(parent?'<div class="scope-row"><button class="act" id="dateAddBtn">📌 이 날 일정 등록</button></div>':''));
+  if(parent&&$('dateAddBtn'))$('dateAddBtn').onclick=function(){openEventForm(null,null,dateStr)};
 }
 function bindDetailClicks(){
   document.querySelectorAll('[data-kid-card]').forEach(function(el){
     el.onclick=function(ev){if(ev.target.closest('button'))return;kidDetail(el.dataset.kidCard)};
   });
   document.querySelectorAll('[data-event]').forEach(function(el){
-    el.onclick=function(ev){ev.stopPropagation();eventDetail(el.dataset.event)};
+    el.onclick=function(ev){ev.stopPropagation();eventDetail(el.dataset.event,el.dataset.occ)};
   });
   document.querySelectorAll('[data-date]').forEach(function(el){
     el.onclick=function(){dateDetail(el.dataset.date)};
@@ -709,7 +927,7 @@ function bindDetailClicks(){
 function vToday(){
   var html='<div class="today-layout"><div class="card"><h2>📌 오늘 일정</h2>'+eventList(todayStr(0))
     +'<h2 style="margin-top:20px">🌅 내일 일정</h2>'+eventList(todayStr(1))+'</div><div>';
-  if(parent)html+='<div class="card"><h2>⚡ 한 줄 빠른 등록</h2><div class="row"><input id="quick" placeholder="예: 토요일 2시 둘째 축구 / 내일 하은 준비물 색종이"><button class="act blue" id="quickBtn">해석</button></div><div id="quickCard"></div></div>';
+  if(parent)html+=parentPanelHtml();
   html+='<div class="kids-grid">'+kids().map(function(k){
     var sup=state.supplies.filter(function(s){return s.memberId===k.id&&(s.date===todayStr(0)||s.date===todayStr(1))});
     var st=questStats(k.id);
@@ -720,9 +938,10 @@ function vToday(){
       +'<div class="answer" id="ans-'+k.id+'"></div></div>';
   }).join('')+'</div></div></div>';
   $('view').innerHTML=html;
+  bindParentPanel();
   kids().forEach(function(k){
     document.querySelector('[data-ask="'+k.id+'"]').onclick=function(){
-      var ev=state.events.filter(function(e){return e.memberId===k.id&&e.date===todayStr(1)});
+      var ev=L.occurrencesOn(state.events,todayStr(1)).filter(function(e){return e.memberId===k.id});
       var sup=state.supplies.filter(function(s){return s.memberId===k.id&&s.date===todayStr(1)});
       var ans=$('ans-'+k.id);
       ans.textContent='🌅 내일: '+(ev.length?ev.map(function(e){return (e.time||'')+' '+e.title}).join(', '):'일정 없음')+' / 🎒 준비물: '+(sup.length?sup.map(function(s){return s.title}).join(', '):'없음');
@@ -738,7 +957,7 @@ function vToday(){
       var id='x'+Date.now();
       if(p.type==='shopping')state.shopping.push({id:id,title:p.title,done:false});
       else if(p.type==='supply')state.supplies.push({id:id,memberId:p.memberId,date:p.date,title:p.title});
-      else state.events.push({id:id,memberId:p.memberId,date:p.date,time:p.time,title:p.title});
+      else state.events.push({id:id,memberId:p.memberId,date:p.date,time:p.time,title:p.title,supply:'',repeat:'none',repeatUntil:'',exceptions:[]});
       save();render();
     };
   };
@@ -818,12 +1037,11 @@ function vCalendar(){
     for(var i=0;i<42;i++){
       var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
       var ds=L.fmtDate(d);
-      var ev=state.events.filter(function(e){return e.date===ds})
-        .sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
+      var ev=L.occurrencesOn(state.events,ds);
       html+='<div class="month-cell'+(d.getMonth()!==mo?' other':'')+(ds===todayStr(0)?' today':'')+'" data-date="'+ds+'" role="button">'
         +'<span class="dnum">'+d.getDate()+'</span>'
         +ev.slice(0,3).map(function(e){
-          return '<span class="chip" style="background:'+colorOf(e.memberId)+'">'+esc((e.time?e.time+' ':'')+e.title)+'</span>'}).join('')
+          return '<span class="chip" style="background:'+colorOf(e.memberId)+'">'+esc((e.isRecurring?'🔁 ':'')+(e.time?e.time+' ':'')+e.title)+'</span>'}).join('')
         +(ev.length>3?'<span class="chip more">+'+(ev.length-3)+'개 더</span>':'')
         +'</div>';
     }

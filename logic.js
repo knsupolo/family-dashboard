@@ -58,6 +58,102 @@
     var m = ('0' + (d.getMonth() + 1)).slice(-2), day = ('0' + d.getDate()).slice(-2);
     return d.getFullYear() + '-' + m + '-' + day;
   }
+  // ----- v0.4 반복 일정 -----
+  // event: {date:'YYYY-MM-DD'(시작일), repeat:'none'|'daily'|'weekly'|'monthly',
+  //         repeatUntil:''|'YYYY-MM-DD', exceptions:['YYYY-MM-DD',...], supply:''}
+  // 옛 일정(repeat 없음)은 단발로 취급해 하위호환 유지.
+  function parseDateStr(s) {
+    var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    return { y: +m[1], mo: +m[2], d: +m[3] };
+  }
+  function dateStrToUTC(s) {
+    var p = parseDateStr(s);
+    return p ? Date.UTC(p.y, p.mo - 1, p.d) : NaN;
+  }
+  function daysInMonth(y, mo) { return new Date(Date.UTC(y, mo, 0)).getUTCDate(); }
+  function isRecurring(e) {
+    return !!e && (e.repeat === 'daily' || e.repeat === 'weekly' || e.repeat === 'monthly');
+  }
+  function eventOccursOn(e, dateStr) {
+    if (!e || !parseDateStr(e.date) || !parseDateStr(dateStr)) return false;
+    if (Array.isArray(e.exceptions) && e.exceptions.indexOf(dateStr) >= 0) return false;
+    if (!isRecurring(e)) return e.date === dateStr;
+    if (dateStr < e.date) return false;
+    if (e.repeatUntil && parseDateStr(e.repeatUntil) && dateStr > e.repeatUntil) return false;
+    if (e.repeat === 'daily') return true;
+    var diffDays = Math.round((dateStrToUTC(dateStr) - dateStrToUTC(e.date)) / 86400000);
+    if (e.repeat === 'weekly') return diffDays % 7 === 0;
+    // monthly: 같은 날짜. 시작일이 말일보다 크면 그 달 말일에 발생(1/31 -> 2/28).
+    var start = parseDateStr(e.date), cur = parseDateStr(dateStr);
+    var dim = daysInMonth(cur.y, cur.mo);
+    return cur.d === Math.min(start.d, dim);
+  }
+  // 해당 날짜에 발생하는 일정 목록. 원본을 건드리지 않고 occurrenceDate를 붙인 사본 반환.
+  function occurrencesOn(events, dateStr) {
+    return (events || []).filter(function (e) { return eventOccursOn(e, dateStr); })
+      .map(function (e) {
+        var c = {};
+        for (var k in e) c[k] = e[k];
+        c.occurrenceDate = dateStr;
+        c.isRecurring = isRecurring(e);
+        return c;
+      })
+      .sort(function (a, b) { return String(a.time || '').localeCompare(String(b.time || '')); });
+  }
+  // scope 'all': 일정 자체 삭제. scope 'one': 그 날짜만 예외일 추가(단발이면 삭제와 동일).
+  function removeEventOccurrence(events, eventId, dateStr, scope) {
+    var idx = -1;
+    for (var i = 0; i < events.length; i++) if (events[i].id === eventId) idx = i;
+    if (idx < 0) return false;
+    var e = events[idx];
+    if (scope === 'one' && isRecurring(e)) {
+      e.exceptions = Array.isArray(e.exceptions) ? e.exceptions : [];
+      if (e.exceptions.indexOf(dateStr) < 0) e.exceptions.push(dateStr);
+      return true;
+    }
+    events.splice(idx, 1);
+    return true;
+  }
+  // "이 일정만 수정": 원래 반복에 예외일을 넣고, 변경 내용으로 단발 일정을 새로 만든다.
+  function detachOccurrence(events, eventId, dateStr, changes, newId) {
+    var src = null;
+    for (var i = 0; i < events.length; i++) if (events[i].id === eventId) src = events[i];
+    if (!src) return null;
+    removeEventOccurrence(events, eventId, dateStr, 'one');
+    var ev = {
+      id: newId, memberId: src.memberId, date: dateStr, time: src.time || '',
+      title: src.title, supply: src.supply || '', repeat: 'none', repeatUntil: '', exceptions: []
+    };
+    if (changes) for (var k in changes) ev[k] = changes[k];
+    ev.repeat = 'none'; ev.repeatUntil = ''; ev.exceptions = [];
+    events.push(ev);
+    return ev;
+  }
+  // 옛 state 안전 마이그레이션: 없는 필드만 채우고 기존 데이터는 지우지 않는다.
+  function migrateState(s) {
+    if (!s || typeof s !== 'object') return defaultState();
+    var d = defaultState();
+    ['members', 'events', 'supplies', 'requests', 'shopping', 'shop', 'savings'].forEach(function (k) {
+      if (!Array.isArray(s[k])) s[k] = d[k];
+    });
+    if (!s.quests || typeof s.quests !== 'object') s.quests = d.quests;
+    if (!s.dollars || typeof s.dollars !== 'object') s.dollars = d.dollars;
+    ['kid1', 'kid2', 'haeun'].forEach(function (k) {
+      if (!Array.isArray(s.quests[k])) s.quests[k] = [];
+      if (typeof s.dollars[k] !== 'number') s.dollars[k] = 0;
+    });
+    if (!s.settings || typeof s.settings !== 'object') s.settings = d.settings;
+    if (!s.settings.parentPinHash) s.settings.parentPinHash = { dad: '', mom: '' };
+    s.events.forEach(function (e) {
+      if (!e.repeat) e.repeat = 'none';
+      if (e.repeatUntil === undefined) e.repeatUntil = '';
+      if (!Array.isArray(e.exceptions)) e.exceptions = [];
+      if (e.supply === undefined) e.supply = '';
+    });
+    if (!s.schema || s.schema < 2) s.schema = 2;
+    return s;
+  }
   // 부모 한 줄 입력 파싱: {type:'event'|'supply'|'shopping', ...}
   function parseQuickInput(text, now) {
     now = now || new Date();
@@ -105,7 +201,7 @@
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
     return 'h' + (h >>> 0).toString(16);
   }
-  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate };
+  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FamilyLogic = api;
 })(typeof window !== 'undefined' ? window : this);
