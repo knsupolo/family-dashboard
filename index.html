@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>우리집 대시보드</title>
 <meta name="theme-color" content="#58cc02">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,7 +17,10 @@
   --purple:#ce82ff;--purple-d:#a560e8;--orange:#ff9600;--orange-d:#e08600;
   --ink:#3c3c3c;--muted:#777;--line:#e5e5e5;--bg:#fffdf5;
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{touch-action:manipulation;overscroll-behavior:none}
+button,.clickable,.month-cell,.pick,.pin-pad button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+input,select,textarea{font-size:18px}
 body{margin:0;font-family:'Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,sans-serif;
   background:var(--bg);color:var(--ink);font-weight:600;letter-spacing:-.2px}
 h1,h2,h3{font-weight:800;letter-spacing:-.5px;margin:0}
@@ -280,13 +283,17 @@ button:disabled{opacity:.65;cursor:wait}
 button.sound{background:#fff;border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;
   padding:9px 13px;font-size:19px;line-height:1}
 button.parent.on{background:var(--green);border-bottom-color:var(--green-d)}
-.pin-dots{display:flex;gap:14px;justify-content:center;margin:20px 0 8px;min-height:26px}
-.pin-dot{width:24px;height:24px;border-radius:50%;border:3px solid var(--line);background:#fff;transition:all .12s}
+.pin-dots{display:flex;gap:12px;justify-content:center;margin:20px 0 8px;min-height:26px}
+.pin-dot{width:24px;height:24px;border-radius:50%;border:3px solid var(--line);background:#fff;transition:background .08s,border-color .08s,transform .08s}
 .pin-dot.filled{background:var(--purple);border-color:var(--purple-d);transform:scale(1.15)}
 .pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:360px;margin:14px auto 0}
 .pin-pad button{border:2px solid var(--line);border-bottom-width:5px;background:#fff;border-radius:20px;
   padding:18px 0;font-size:28px;color:var(--ink)}
 .pin-pad button.ok{background:var(--green);color:#fff;border-color:var(--green-d)}
+.pin-pad button.ok:disabled{opacity:.38;cursor:default}
+.pin-pad button:active{transform:translateY(3px) scale(.98)}
+.pin-hint{text-align:center;font-size:15px;font-weight:800;color:var(--muted);margin-top:12px}
+.notice{background:#fffbe6;border:2px solid #ffe58a;border-bottom-width:4px;border-radius:18px;padding:12px 16px;font-size:16px;font-weight:800;color:#8a6d00;margin:14px 0}
 .pin-msg{text-align:center;font-size:18px;font-weight:800;color:var(--muted);min-height:26px}
 .shake{animation:shake .45s ease}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
@@ -444,8 +451,11 @@ function sndClick(){tone(480,0,0.06,'triangle',0.12)}
 function sndSuccess(){[523,659,784,1047].forEach(function(f,i){tone(f,i*0.09,0.22,'sine',0.15)})}
 function sndError(){tone(220,0,0.18,'sawtooth',0.07);tone(185,0.1,0.22,'sawtooth',0.07)}
 function sndSend(){tone(784,0,0.12,'sine',0.13);tone(1175,0.09,0.18,'sine',0.13)}
+document.addEventListener('gesturestart',function(e){e.preventDefault()});
+document.addEventListener('dblclick',function(e){e.preventDefault()});
 document.addEventListener('pointerdown',function(e){
   ensureAudio();
+  if(e.target.closest('.pin-pad'))return;
   var el=e.target.closest('button,.clickable,.month-cell,.pick');
   if(!el||el.disabled)return;
   var r=el.getBoundingClientRect(),s=document.createElement('span');
@@ -455,6 +465,7 @@ document.addEventListener('pointerdown',function(e){
   el.appendChild(s);setTimeout(function(){s.remove()},500);
 },true);
 document.addEventListener('click',function(e){
+  if(e.target.closest('.pin-pad'))return;
   var el=e.target.closest('button,.clickable,.month-cell');
   if(!el||el.disabled)return;
   if(el.hasAttribute('data-check')||el.id==='soundBtn')return;
@@ -616,7 +627,7 @@ function openModal(html){
   $('modalBack').onclick=function(e){if(e.target.id==='modalBack')closeModal()};
   bindDetailClicks();
 }
-function closeModal(){$('modalRoot').innerHTML=''}
+function closeModal(){$('modalRoot').innerHTML='';pinState=null}
 function supplyList(memberId,dateStr){
   var sup=state.supplies.filter(function(s){return s.memberId===memberId&&s.date===dateStr});
   return sup.length?sup.map(function(s){return '🎒 '+esc(s.title)}).join('<br>'):'<span class="empty">준비물 없음</span>';
@@ -714,7 +725,7 @@ function shopIcon(name){
   return '🎁';
 }
 function vVacation(){
-  var html='<div class="grid">'+kids().map(function(k){
+  var html='<div class="notice">🏖️ 방학 웹앱 연동 예정 · 지금은 여기서 퀘스트를 체크해요</div><div class="grid">'+kids().map(function(k){
     var qs=state.quests[k.id]||[];
     var st=questStats(k.id);
     return '<div class="card" style="border-top:8px solid '+colorOf(k.id)+'">'+kidCardHead(k)
@@ -891,45 +902,67 @@ function startPin(who){
 }
 function pinTitle(){
   if(pinState.stage==='set1')return '처음이에요! 사용할 PIN(숫자 4~6자리)을 정해주세요';
-  if(pinState.stage==='set2')return '한 번 더 눌러서 확인해주세요';
-  return member(pinState.who).name+' PIN을 눌러주세요';
+  if(pinState.stage==='set2')return '한 번 더 눌러서 확인해주세요 (4~6자리)';
+  return member(pinState.who).name+' PIN(4~6자리)을 눌러주세요';
 }
 function drawPin(msg){
   var dots='';
-  for(var i=0;i<Math.max(4,pinState.digits.length);i++)
+  for(var i=0;i<6;i++)
     dots+='<span class="pin-dot'+(i<pinState.digits.length?' filled':'')+'"></span>';
   var keys=['1','2','3','4','5','6','7','8','9','지우기','0','확인'];
   openModal('<div style="text-align:center" id="pinBox">'+charSVG(pinState.who,'normal',84)
     +'<h2>'+esc(member(pinState.who).name)+' 모드</h2>'
     +'<p class="pin-msg" id="pinMsg">'+esc(msg||pinTitle())+'</p>'
-    +'<div class="pin-dots">'+dots+'</div>'
+    +'<div class="pin-dots" id="pinDots">'+dots+'</div>'
     +'<div class="pin-pad">'+keys.map(function(k){
-      return '<button data-pin="'+k+'" class="'+(k==='확인'?'ok':'')+'">'+(k==='지우기'?'⌫':k)+'</button>';
-    }).join('')+'</div></div>');
+      return '<button type="button" data-pin="'+k+'" class="'+(k==='확인'?'ok':'')+'"'+(k==='확인'?' id="pinOk" disabled':'')+'>'+(k==='지우기'?'⌫':k)+'</button>';
+    }).join('')+'</div>'
+    +'<p class="pin-hint">4자리부터 확인 버튼을 누를 수 있어요 · 6자리는 자동 확인</p></div>');
   document.querySelectorAll('[data-pin]').forEach(function(b){
-    b.onclick=function(){pinKey(b.dataset.pin)};
+    b.onpointerdown=function(e){e.preventDefault();pinKey(b.dataset.pin)};
+    b.onclick=function(e){if(e.detail===0)pinKey(b.dataset.pin)};
   });
+  updatePinUI();
+}
+function updatePinUI(msg){
+  if(!pinState)return;
+  var dots=document.querySelectorAll('#pinDots .pin-dot');
+  dots.forEach(function(dot,i){dot.classList.toggle('filled',i<pinState.digits.length)});
+  var ok=$('pinOk');
+  if(ok)ok.disabled=pinState.digits.length<4||!!pinState.locked;
+  if(msg!==undefined&&$('pinMsg'))$('pinMsg').textContent=msg;
 }
 function pinKey(k){
-  if(k==='지우기'){pinState.digits=pinState.digits.slice(0,-1);drawPin();return}
+  if(!pinState||pinState.locked)return;
+  if(k==='지우기'){
+    if(!pinState.digits.length)return;
+    pinState.digits=pinState.digits.slice(0,-1);sndClick();updatePinUI();return;
+  }
   if(k==='확인'){submitPin();return}
   if(pinState.digits.length>=6)return;
   pinState.digits+=k;
-  drawPin();
+  sndClick();
+  updatePinUI();
   if(pinState.digits.length===6)submitPin();
 }
 function pinFail(msg){
   sndError();
-  drawPin(msg);
-  var box=$('pinBox');if(box){box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake')}
-  pinState.digits='';
-  setTimeout(function(){if(pinState&&pinState.who)drawPin()},650);
+  pinState.locked=true;
+  updatePinUI(msg);
+  var box=$('pinBox');
+  if(box){box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake')}
+  setTimeout(function(){
+    if(!pinState||!pinState.who)return;
+    pinState.digits='';pinState.locked=false;
+    updatePinUI(pinTitle());
+  },500);
 }
 function submitPin(){
+  if(!pinState||pinState.locked)return;
   var d=pinState.digits,who=pinState.who;
   if(d.length<4){pinFail('숫자 4자리 이상 눌러주세요');return}
   if(pinState.stage==='set1'){
-    pinState.first=d;pinState.digits='';pinState.stage='set2';sndClick();drawPin();return;
+    pinState.first=d;pinState.digits='';pinState.stage='set2';sndClick();updatePinUI(pinTitle());return;
   }
   if(pinState.stage==='set2'){
     if(d!==pinState.first){pinState.stage='set1';pinState.first='';pinFail('처음 PIN과 달라요. 다시 정해주세요');return}
