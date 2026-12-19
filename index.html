@@ -1,40 +1,184 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>가족 대시보드</title>
-<meta name="theme-color" content="#2563eb">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>우리집 대시보드</title>
+<meta name="theme-color" content="#58cc02">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Malgun Gothic',sans-serif;background:#f1f5f9;color:#0f172a}
-header{background:#2563eb;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-header h1{font-size:20px;margin:0}.sub{opacity:.9;font-size:14px}
-nav{display:flex;gap:6px;padding:10px 14px;flex-wrap:wrap}
-nav button{border:0;background:#e2e8f0;padding:10px 16px;border-radius:999px;font-size:16px;cursor:pointer}
-nav button.on{background:#2563eb;color:#fff}
-main{padding:0 14px 30px;max-width:1100px;margin:auto}
-.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
-.big{font-size:28px;font-weight:700}button.act{background:#2563eb;color:#fff;border:0;padding:10px 16px;border-radius:10px;font-size:16px;cursor:pointer}
-button.ghost{background:#e2e8f0;border:0;padding:8px 12px;border-radius:10px;cursor:pointer}
-input,select{font-size:16px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;width:100%}
-.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>button{flex:0 0 auto}
-ul{margin:8px 0;padding-left:18px}li{margin:6px 0;font-size:16px}
-#gate{max-width:420px;margin:60px auto}
-.badge{background:#fef3c7;border-radius:8px;padding:2px 8px;font-size:13px}
-#saveState{font-size:13px}
+:root{
+  --green:#58cc02;--green-d:#46a302;--blue:#1cb0f6;--blue-d:#1899d6;
+  --yellow:#ffc800;--yellow-d:#e0a800;--red:#ff4b4b;--red-d:#d33131;
+  --purple:#ce82ff;--purple-d:#a560e8;--orange:#ff9600;--orange-d:#e08600;
+  --ink:#3c3c3c;--muted:#777;--line:#e5e5e5;--bg:#fffdf5;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:'Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--ink);font-weight:600;letter-spacing:-.2px}
+h1,h2,h3{font-weight:800;letter-spacing:-.5px;margin:0}
+button{font-family:inherit;font-weight:800;cursor:pointer;letter-spacing:.2px}
+button:active{transform:translateY(3px);border-bottom-width:1px!important}
+input,select{font-family:inherit;font-weight:700;font-size:18px;padding:14px 16px;width:100%;
+  border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;background:#fff;color:var(--ink);outline:none}
+input:focus,select:focus{border-color:var(--blue)}
+ul{margin:10px 0;padding:0;list-style:none}
+li{margin:8px 0;font-size:18px}
+
+/* ---------- 상단 바 ---------- */
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:2px solid var(--line);
+  padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px}
+.logo .mascot{font-size:38px;line-height:1;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+.logo h1{font-size:26px;color:var(--green-d)}
+.sub{color:var(--muted);font-size:15px;font-weight:700}
+.top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);border-bottom-width:4px;
+  border-radius:999px;padding:7px 14px;font-size:17px;font-weight:800;background:#fff}
+.pill.dollar{color:#b8860b}.pill.fire{color:#e08600}
+#saveState{font-size:14px;color:var(--muted);font-weight:700}
+button.parent{background:var(--purple);color:#fff;border:0;border-bottom:4px solid var(--purple-d);
+  padding:11px 18px;border-radius:16px;font-size:16px;text-transform:uppercase}
+
+/* ---------- 레이아웃 / 카드 ---------- */
+main{padding:16px 16px 120px;max-width:1100px;margin:auto}
+.card{background:#fff;border:2px solid var(--line);border-bottom-width:5px;border-radius:24px;
+  padding:20px;margin:14px 0}
+.card h2{font-size:24px;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.grid .card{margin:0}
+.empty{color:var(--muted);font-size:17px;padding:8px 0}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+
+/* ---------- 버튼 ---------- */
+button.act{background:var(--green);color:#fff;border:0;border-bottom:4px solid var(--green-d);
+  padding:14px 22px;border-radius:16px;font-size:18px;text-transform:uppercase;white-space:nowrap}
+button.act.blue{background:var(--blue);border-bottom-color:var(--blue-d)}
+button.ghost{background:#fff;color:var(--blue-d);border:2px solid var(--line);border-bottom-width:4px;
+  padding:11px 16px;border-radius:16px;font-size:16px}
+button.ghost.red{color:var(--red-d)}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.row>button{flex:0 0 auto}
+.badge{display:inline-block;background:#fff3c4;color:#b8860b;border-radius:999px;
+  padding:3px 12px;font-size:15px;font-weight:800;vertical-align:2px}
+.badge.blue{background:#ddf4ff;color:var(--blue-d)}
+.badge.green{background:#d7ffb8;color:var(--green-d)}
+.badge.red{background:#ffdfe0;color:var(--red-d)}
+
+/* ---------- 아이 카드 ---------- */
+.kid-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.avatar{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:36px;border:3px solid;border-bottom-width:6px;background:#fff;flex:0 0 auto}
+.kid-head h3{font-size:24px}
+.kid-meta{font-size:17px;margin:6px 0}
+.answer{background:#ddf4ff;border-radius:16px;padding:12px 14px;font-size:17px;margin-top:10px;display:none}
+.answer.show{display:block;animation:pop .35s ease}
+@keyframes pop{0%{transform:scale(.92);opacity:0}60%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
+
+/* ---------- 진행 바 ---------- */
+.progress-wrap{margin:10px 0 4px}
+.progress-label{display:flex;justify-content:space-between;font-size:15px;font-weight:800;color:var(--muted);margin-bottom:6px}
+.progress{height:20px;background:var(--line);border-radius:999px;overflow:hidden;position:relative}
+.progress>i{display:block;height:100%;border-radius:999px;background:var(--green);
+  transition:width .6s cubic-bezier(.34,1.56,.64,1);position:relative}
+.progress>i::after{content:'';position:absolute;left:8px;right:8px;top:4px;height:6px;
+  border-radius:999px;background:rgba(255,255,255,.45)}
+
+/* ---------- 퀘스트 ---------- */
+.quest{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-bottom-width:4px;
+  border-radius:18px;padding:12px 14px;margin:10px 0;background:#fff;transition:background .3s,border-color .3s}
+.quest.done{background:#d7ffb8;border-color:#a5ed6e}
+.quest .check{width:44px;height:44px;flex:0 0 auto;border-radius:14px;border:3px solid var(--line);
+  border-bottom-width:5px;background:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;
+  color:#fff;padding:0}
+.quest.done .check{background:var(--green);border-color:var(--green-d);animation:pop .4s ease}
+.quest .qtitle{flex:1;font-size:19px;font-weight:800}
+.quest.done .qtitle{color:var(--green-d)}
+.grade-btns{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px 56px}
+.grade-btns button{border:0;border-bottom:3px solid rgba(0,0,0,.25);color:#fff;
+  padding:8px 13px;border-radius:12px;font-size:15px}
+
+/* ---------- 일정 / 달력 ---------- */
+.event{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-bottom-width:4px;
+  border-radius:16px;padding:12px 14px;margin:8px 0;font-size:18px;background:#fff}
+.event .time{font-weight:800;color:var(--blue-d);min-width:56px}
+.day-head{display:flex;align-items:center;gap:8px;margin:18px 0 4px;font-size:20px;font-weight:800}
+.day-head.today{color:var(--green-d)}
+
+/* ---------- 상점 / 부탁 / 장보기 ---------- */
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:10px}
+.shop-item{border:2px solid var(--line);border-bottom-width:5px;border-radius:20px;padding:16px 10px;
+  text-align:center;background:#fff}
+.shop-item .icon{font-size:44px;line-height:1.15}
+.shop-item .name{font-size:17px;font-weight:800;margin:6px 0}
+.shop-item .price{color:#b8860b;font-weight:800;font-size:18px}
+.item-row{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-bottom-width:4px;
+  border-radius:16px;padding:12px 14px;margin:8px 0;font-size:18px;background:#fff}
+.item-row .grow{flex:1}
+.item-row.done .grow{color:var(--muted);text-decoration:line-through}
+.mini-check{width:38px;height:38px;flex:0 0 auto;border-radius:12px;border:3px solid var(--line);
+  border-bottom-width:5px;background:#fff;font-size:22px;color:#fff;padding:0;
+  display:flex;align-items:center;justify-content:center}
+.item-row.done .mini-check{background:var(--green);border-color:var(--green-d)}
+
+/* ---------- 하단 내비 ---------- */
+nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;
+  border-top:2px solid var(--line);display:flex;justify-content:center;gap:6px;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+nav#tabs button{flex:1;max-width:220px;border:2px solid transparent;background:transparent;
+  border-radius:18px;padding:8px 4px 6px;font-size:15px;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:2px}
+nav#tabs button .tab-icon{font-size:30px;line-height:1.1}
+nav#tabs button.on{background:#ddf4ff;border-color:#84d8ff;color:var(--blue-d)}
+
+/* ---------- 게이트 ---------- */
+#gate{max-width:460px;margin:8vh auto 0;padding:0 16px;text-align:center}
+#gate .gate-card{background:#fff;border:2px solid var(--line);border-bottom-width:6px;
+  border-radius:28px;padding:36px 28px}
+#gate .mascot{font-size:96px;line-height:1.1;animation:bob 2.4s ease-in-out infinite}
+#gate h2{font-size:34px;color:var(--green-d);margin:10px 0 4px}
+#gateMsg{font-size:18px;color:var(--muted);font-weight:700;margin:8px 0 18px}
+#gate input{text-align:center;font-size:22px;padding:16px}
+#gateBtn{width:100%;margin-top:14px;padding:18px;font-size:21px}
+#demoNote{color:var(--muted);font-size:14px;margin-top:14px}
+
+/* ---------- 축하 ---------- */
+.confetti{position:fixed;top:-10px;z-index:50;font-size:28px;pointer-events:none;
+  animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(360deg);opacity:.2}}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:60;
+  background:var(--green);color:#fff;border-bottom:5px solid var(--green-d);border-radius:18px;
+  padding:16px 26px;font-size:20px;font-weight:800;animation:pop .4s ease;white-space:nowrap}
+
+@media (max-width:640px){
+  .logo h1{font-size:22px}.logo .mascot{font-size:32px}
+  .pill{font-size:15px;padding:6px 11px}
+  .card{padding:16px}.card h2{font-size:21px}
+  .grade-btns{margin-left:0}
+  nav#tabs button{font-size:13px}nav#tabs button .tab-icon{font-size:26px}
+}
 </style></head><body>
-<div id="gate" class="card" hidden>
-  <h2>가족 대시보드</h2>
-  <p id="gateMsg">가족 코드를 입력하세요.</p>
-  <input id="familyCode" type="password" placeholder="가족 코드 (4자 이상)" autocomplete="off">
-  <p><button class="act" id="gateBtn" style="width:100%">들어가기</button></p>
-  <p class="sub" id="demoNote"></p>
+<div id="gate" hidden>
+  <div class="gate-card">
+    <div class="mascot">🏠</div>
+    <h2>우리집 대시보드</h2>
+    <p id="gateMsg">가족 코드를 입력하세요!</p>
+    <input id="familyCode" type="password" placeholder="가족 코드 (4자 이상)" autocomplete="off">
+    <button class="act" id="gateBtn">들어가기 ▶</button>
+    <p id="demoNote"></p>
+  </div>
 </div>
 <div id="app" hidden>
-<header><div><h1>우리집 대시보드</h1><div class="sub" id="todayLine"></div></div>
-<div><span id="saveState"></span> <button class="ghost" id="parentBtn">부모 모드</button></div></header>
-<nav id="tabs"></nav>
+<header>
+  <div class="logo"><span class="mascot">🏠</span>
+    <div><h1>우리집 대시보드</h1><div class="sub" id="todayLine"></div></div>
+  </div>
+  <div class="top-right">
+    <span class="pill fire" id="streakPill" title="오늘 퀘스트 완료">🔥 0/0</span>
+    <span class="pill dollar" id="dollarPill" title="아이들 달러 합계">💵 $0</span>
+    <span id="saveState"></span>
+    <button class="parent" id="parentBtn">부모 모드</button>
+  </div>
+</header>
 <main id="view"></main>
+<nav id="tabs"></nav>
 </div>
 <script src="logic.js"></script>
 <script>
@@ -43,10 +187,43 @@ var params=new URLSearchParams(location.search);
 var API=params.get('api')||localStorage.getItem('fd_api')||'';
 if(params.get('api'))localStorage.setItem('fd_api',API);
 var state=null,version=0,familyCode=sessionStorage.getItem('fd_code')||'',parent=null,tab='today';
+/* 표시용 팔레트/아바타 (state의 색은 건드리지 않음) */
+var PALETTE={dad:'#1cb0f6',mom:'#ff86d0',kid1:'#58cc02',kid2:'#ff9600',haeun:'#ce82ff'};
+var AVATAR={dad:'🦸',mom:'🦸‍♀️',kid1:'🦊',kid2:'🐯',haeun:'🐰'};
+var GRADE_COLOR={'매우잘함':'#58cc02','잘함':'#1cb0f6','보통':'#ffc800','노력':'#ff9600','안함':'#ff4b4b'};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function member(id){return state.members.filter(function(m){return m.id===id})[0]||{name:'가족',color:'#64748b'}}
+function colorOf(id){return PALETTE[id]||member(id).color||'#afafaf'}
+function avatarOf(id){return AVATAR[id]||'🙂'}
 function todayStr(offset){var d=new Date();d.setDate(d.getDate()+(offset||0));return L.fmtDate(d)}
+function kids(){return state.members.filter(function(m){return m.role==='kid'})}
+function questStats(kidId){
+  var qs=state.quests[kidId]||[];
+  var done=qs.filter(function(q){return q.doneDates&&q.doneDates[todayStr(0)]}).length;
+  return {done:done,total:qs.length};
+}
+function progressBar(done,total,color){
+  var pct=total?Math.round(done/total*100):0;
+  return '<div class="progress-wrap"><div class="progress-label"><span>오늘 퀘스트</span><span>'+done+' / '+total+' 완료'+(total&&done===total?' 🎉':'')+'</span></div>'
+    +'<div class="progress"><i style="width:'+pct+'%;background:'+(color||'var(--green)')+'"></i></div></div>';
+}
+function celebrate(msg){
+  var emojis=['🎉','⭐','🎊','💚','✨'];
+  for(var i=0;i<16;i++){
+    var s=document.createElement('span');s.className='confetti';
+    s.textContent=emojis[i%emojis.length];
+    s.style.left=(Math.random()*96)+'vw';
+    s.style.animationDelay=(Math.random()*.5)+'s';
+    document.body.appendChild(s);
+    (function(el){setTimeout(function(){el.remove()},2400)})(s);
+  }
+  if(msg){
+    var t=document.createElement('div');t.className='toast';t.textContent=msg;
+    document.body.appendChild(t);
+    setTimeout(function(){t.remove()},2200);
+  }
+}
 async function apiPost(body){
   var r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});
   return r.json();
@@ -56,6 +233,7 @@ async function boot(){
   if(!API){$('demoNote').textContent='데모 모드: 서버 주소(?api=)가 없어 이 기기에만 저장됩니다.';}
   if(familyCode)$('familyCode').value=familyCode;
   $('gateBtn').onclick=enter;
+  $('familyCode').onkeydown=function(e){if(e.key==='Enter')enter()};
 }
 async function enter(){
   familyCode=$('familyCode').value.trim();
@@ -83,59 +261,76 @@ async function enter(){
 }
 var saveTimer=null;
 function save(){
-  $('saveState').textContent='저장 중…';
+  $('saveState').textContent='💾 저장 중…';
   clearTimeout(saveTimer);
   saveTimer=setTimeout(async function(){
     try{
       if(API){
         var r=await apiPost({action:'save',familyCode:familyCode,baseVersion:version,state:state});
-        if(!r.ok&&r.error==='version_conflict'){state=r.state;version=r.version;$('saveState').textContent='다른 기기 변경 반영됨';render();return}
+        if(!r.ok&&r.error==='version_conflict'){state=r.state;version=r.version;$('saveState').textContent='🔄 다른 기기 변경 반영됨';render();return}
         if(!r.ok)throw new Error(r.error);
         version=r.version;
       }else localStorage.setItem('fd_state',JSON.stringify(state));
-      $('saveState').textContent='서버에 저장됨';
-    }catch(e){$('saveState').textContent='저장 실패: '+e.message}
+      $('saveState').textContent='✅ 저장됨';
+    }catch(e){$('saveState').textContent='⚠️ 저장 실패: '+e.message}
   },400);
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent=now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · 날씨: 집 동네 (연동 예정)';
-  $('parentBtn').textContent=parent?member(parent).name+' 모드 끄기':'부모 모드';
-  var tabs=[['today','오늘'],['vacation','방학'],['calendar','달력'],['ask','부탁·장보기']];
-  $('tabs').innerHTML=tabs.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('');
-  Array.prototype.forEach.call($('tabs').children,function(b){b.onclick=function(){tab=b.dataset.tab;render()}});
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · 🌤️ 날씨 연동 예정';
+  $('parentBtn').textContent=parent?avatarOf(parent)+' '+member(parent).name+' 모드 끄기':'🔐 부모 모드';
+  var totalDone=0,totalQuests=0,totalDollars=0;
+  kids().forEach(function(k){var s=questStats(k.id);totalDone+=s.done;totalQuests+=s.total;totalDollars+=(state.dollars[k.id]||0)});
+  $('streakPill').textContent='🔥 '+totalDone+'/'+totalQuests;
+  $('dollarPill').textContent='💵 $'+totalDollars;
+  var tabs=[['today','🏠','오늘'],['vacation','🏖️','방학'],['calendar','🗓️','달력'],['ask','🙏','부탁·장보기']];
+  $('tabs').innerHTML=tabs.map(function(t){
+    return '<button data-tab="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'"><span class="tab-icon">'+t[1]+'</span>'+t[2]+'</button>';
+  }).join('');
+  Array.prototype.forEach.call($('tabs').children,function(b){b.onclick=function(){tab=b.dataset.tab;render();window.scrollTo(0,0)}});
   ({today:vToday,vacation:vVacation,calendar:vCalendar,ask:vAsk})[tab]();
 }
 function eventList(dateStr){
   var ev=state.events.filter(function(e){return e.date===dateStr}).sort(function(a,b){return (a.time||'').localeCompare(b.time||'')});
-  if(!ev.length)return '<p>일정이 없어요.</p>';
-  return '<ul>'+ev.map(function(e){var m=member(e.memberId);return '<li><span class="dot" style="background:'+m.color+'"></span>'+esc(e.time||'')+' '+esc(m.name)+' · '+esc(e.title)+'</li>'}).join('')+'</ul>';
+  if(!ev.length)return '<p class="empty">🌈 일정이 없어요. 신나는 하루!</p>';
+  return ev.map(function(e){
+    return '<div class="event"><span class="time">'+esc(e.time||'종일')+'</span>'
+      +'<span class="dot" style="background:'+colorOf(e.memberId)+'"></span>'
+      +'<span>'+avatarOf(e.memberId)+' '+esc(member(e.memberId).name)+' · '+esc(e.title)+'</span></div>';
+  }).join('');
+}
+function kidCardHead(k){
+  return '<div class="kid-head"><div class="avatar" style="border-color:'+colorOf(k.id)+'">'+avatarOf(k.id)+'</div>'
+    +'<div><h3 style="color:'+colorOf(k.id)+'">'+esc(k.name)+'</h3>'
+    +'<span class="badge">💵 $'+(state.dollars[k.id]||0)+'</span></div></div>';
 }
 function vToday(){
-  var kids=state.members.filter(function(m){return m.role==='kid'});
-  var html='<div class="card"><h2>오늘 일정</h2>'+eventList(todayStr(0))+'</div>';
-  if(parent)html+='<div class="card"><h2>한 줄 빠른 등록</h2><div class="row"><input id="quick" placeholder="예: 토요일 2시 둘째 축구 / 내일 하은 준비물 색종이 / 장보기 우유"><button class="act" id="quickBtn">해석</button></div><div id="quickCard"></div></div>';
-  html+='<div class="grid">'+kids.map(function(k){
+  var html='<div class="card"><h2>📌 오늘 일정</h2>'+eventList(todayStr(0))+'</div>';
+  if(parent)html+='<div class="card"><h2>⚡ 한 줄 빠른 등록</h2><div class="row"><input id="quick" placeholder="예: 토요일 2시 둘째 축구 / 내일 하은 준비물 색종이 / 장보기 우유"><button class="act blue" id="quickBtn">해석</button></div><div id="quickCard"></div></div>';
+  html+='<div class="grid">'+kids().map(function(k){
     var sup=state.supplies.filter(function(s){return s.memberId===k.id&&(s.date===todayStr(0)||s.date===todayStr(1))});
-    var qs=(state.quests[k.id]||[]).filter(function(q){return !q.doneDates||!q.doneDates[todayStr(0)]});
-    return '<div class="card"><h3><span class="dot" style="background:'+k.color+'"></span>'+esc(k.name)+'</h3>'
-      +'<p>준비물: '+(sup.length?sup.map(function(s){return esc(s.title)+'('+s.date.slice(5)+')'}).join(', '):'없음')+'</p>'
-      +'<p>오늘 퀘스트 남은 것: '+qs.length+'개 · 달러 $'+(state.dollars[k.id]||0)+'</p>'
-      +'<button class="ghost" data-ask="'+k.id+'">내일 수업·준비물 묻기</button> <span id="ans-'+k.id+'"></span></div>';
+    var st=questStats(k.id);
+    return '<div class="card" style="border-top:8px solid '+colorOf(k.id)+'">'+kidCardHead(k)
+      +'<p class="kid-meta">🎒 준비물: '+(sup.length?sup.map(function(s){return esc(s.title)+'('+s.date.slice(5)+')'}).join(', '):'없음')+'</p>'
+      +progressBar(st.done,st.total,colorOf(k.id))
+      +'<p style="margin:12px 0 0"><button class="ghost" data-ask="'+k.id+'">🔮 내일 수업·준비물 묻기</button></p>'
+      +'<div class="answer" id="ans-'+k.id+'"></div></div>';
   }).join('')+'</div>';
   $('view').innerHTML=html;
-  kids.forEach(function(k){
+  kids().forEach(function(k){
     document.querySelector('[data-ask="'+k.id+'"]').onclick=function(){
       var ev=state.events.filter(function(e){return e.memberId===k.id&&e.date===todayStr(1)});
       var sup=state.supplies.filter(function(s){return s.memberId===k.id&&s.date===todayStr(1)});
-      $('ans-'+k.id).textContent='내일: '+(ev.length?ev.map(function(e){return (e.time||'')+' '+e.title}).join(', '):'일정 없음')+' / 준비물: '+(sup.length?sup.map(function(s){return s.title}).join(', '):'없음');
+      var ans=$('ans-'+k.id);
+      ans.textContent='🌅 내일: '+(ev.length?ev.map(function(e){return (e.time||'')+' '+e.title}).join(', '):'일정 없음')+' / 🎒 준비물: '+(sup.length?sup.map(function(s){return s.title}).join(', '):'없음');
+      ans.classList.add('show');
     };
   });
   if(parent)$('quickBtn').onclick=function(){
     var p=L.parseQuickInput($('quick').value);
     if(!p)return;
-    var label=p.type==='shopping'?'장보기: '+p.title:p.type==='supply'?'준비물: '+member(p.memberId).name+' '+p.date+' '+p.title:'일정: '+member(p.memberId).name+' '+p.date+' '+(p.time||'')+' '+p.title;
-    $('quickCard').innerHTML='<p>'+esc(label)+'</p><button class="act" id="quickOk">확인하고 저장</button>';
+    var label=p.type==='shopping'?'🛒 장보기: '+p.title:p.type==='supply'?'🎒 준비물: '+member(p.memberId).name+' '+p.date+' '+p.title:'📌 일정: '+member(p.memberId).name+' '+p.date+' '+(p.time||'')+' '+p.title;
+    $('quickCard').innerHTML='<div class="answer show">'+esc(label)+'</div><p style="margin:12px 0 0"><button class="act" id="quickOk">확인하고 저장 ✅</button></p>';
     $('quickOk').onclick=function(){
       var id='x'+Date.now();
       if(p.type==='shopping')state.shopping.push({id:id,title:p.title,done:false});
@@ -145,29 +340,55 @@ function vToday(){
     };
   };
 }
+function shopIcon(name){
+  if(/게임/.test(name))return '🎮';
+  if(/노래방/.test(name))return '🎤';
+  if(/영화|극장/.test(name))return '🍿';
+  if(/고양이/.test(name))return '🐱';
+  if(/야구/.test(name))return '⚾';
+  return '🎁';
+}
 function vVacation(){
-  var kids=state.members.filter(function(m){return m.role==='kid'});
-  var html='<div class="grid">'+kids.map(function(k){
+  var html='<div class="grid">'+kids().map(function(k){
     var qs=state.quests[k.id]||[];
-    return '<div class="card"><h3><span class="dot" style="background:'+k.color+'"></span>'+esc(k.name)+' <span class="badge">$'+(state.dollars[k.id]||0)+'</span></h3>'
-      +(qs.length?'<ul>'+qs.map(function(q){
+    var st=questStats(k.id);
+    return '<div class="card" style="border-top:8px solid '+colorOf(k.id)+'">'+kidCardHead(k)
+      +progressBar(st.done,st.total,colorOf(k.id))
+      +(qs.length?qs.map(function(q){
         var done=q.doneDates&&q.doneDates[todayStr(0)];
-        var gradeBtns=parent?['매우잘함','잘함','보통','노력','안함'].map(function(g){return '<button class="ghost" data-grade="'+k.id+':'+q.id+':'+g+'">'+g+'</button>'}).join(' '):'';
-        return '<li><label><input type="checkbox" data-check="'+k.id+':'+q.id+'" '+(done?'checked':'')+' style="width:auto"> '+esc(q.title)+'</label> '+gradeBtns+'</li>';
-      }).join('')+'</ul>':'<p>퀘스트가 없어요.</p>')
-      +(parent?'<div class="row"><input id="q-'+k.id+'" placeholder="새 퀘스트"><button class="act" data-addq="'+k.id+'">추가</button></div>':'')
+        var gradeBtns=parent?'<div class="grade-btns">'+['매우잘함','잘함','보통','노력','안함'].map(function(g){
+          return '<button style="background:'+GRADE_COLOR[g]+'" data-grade="'+k.id+':'+q.id+':'+g+'">'+g+'</button>';
+        }).join('')+'</div>':'';
+        return '<div class="quest'+(done?' done':'')+'">'
+          +'<button class="check" data-check="'+k.id+':'+q.id+'" aria-label="퀘스트 완료 체크">'+(done?'✓':'')+'</button>'
+          +'<span class="qtitle">⭐ '+esc(q.title)+'</span></div>'+gradeBtns;
+      }).join(''):'<p class="empty">🌱 퀘스트가 없어요.</p>')
+      +(parent?'<div class="row" style="margin-top:12px"><input id="q-'+k.id+'" placeholder="새 퀘스트"><button class="act" data-addq="'+k.id+'">추가</button></div>':'')
       +'</div>';
   }).join('')+'</div>';
-  html+='<div class="card"><h2>상점</h2><ul>'+state.shop.map(function(s){return '<li>'+esc(s.name)+' · $'+s.price+'</li>'}).join('')+'</ul>'
-    +'<h2>우리집 은행 적금</h2><p>3일 1% · 7일 3% · 14일 8% · 30일 20% (가입은 부모 모드에서, v0.1은 표시만)</p></div>';
+  html+='<div class="card"><h2>🛍️ 상점</h2><div class="shop-grid">'
+    +state.shop.map(function(s){
+      return '<div class="shop-item"><div class="icon">'+shopIcon(s.name)+'</div>'
+        +'<div class="name">'+esc(s.name)+'</div><div class="price">💵 $'+s.price+'</div></div>';
+    }).join('')+'</div>'
+    +'<h2 style="margin-top:22px">🏦 우리집 은행 적금</h2>'
+    +'<p class="kid-meta">3일 <b>1%</b> · 7일 <b>3%</b> · 14일 <b>8%</b> · 30일 <b>20%</b> <span class="badge blue">가입은 부모 모드에서</span></p></div>';
   $('view').innerHTML=html;
-  document.querySelectorAll('[data-check]').forEach(function(cb){cb.onchange=function(){
-    var parts=cb.dataset.check.split(':'),q=state.quests[parts[0]].filter(function(x){return x.id===parts[1]})[0];
-    q.doneDates=q.doneDates||{};q.doneDates[todayStr(0)]=cb.checked;save();
+  document.querySelectorAll('[data-check]').forEach(function(btn){btn.onclick=function(){
+    var parts=btn.dataset.check.split(':'),q=state.quests[parts[0]].filter(function(x){return x.id===parts[1]})[0];
+    q.doneDates=q.doneDates||{};
+    var nowDone=!q.doneDates[todayStr(0)];
+    q.doneDates[todayStr(0)]=nowDone;
+    save();
+    if(nowDone){
+      var st=questStats(parts[0]);
+      celebrate(st.total&&st.done===st.total?'🎉 '+member(parts[0]).name+' 오늘 퀘스트 전부 완료!':'⭐ 잘했어요, '+member(parts[0]).name+'!');
+    }
+    setTimeout(render,nowDone?650:0);
   }});
   document.querySelectorAll('[data-grade]').forEach(function(b){b.onclick=function(){
     var p=b.dataset.grade.split(':');
-    try{var amt=L.applyGrade(state,p[0],p[1],p[2],parent,todayStr(0));alert(member(p[0]).name+'에게 $'+amt+' 지급');save();render();}
+    try{var amt=L.applyGrade(state,p[0],p[1],p[2],parent,todayStr(0));save();render();celebrate('💵 '+member(p[0]).name+'에게 $'+amt+' 지급!');}
     catch(e){alert(e.message)}
   }});
   document.querySelectorAll('[data-addq]').forEach(function(b){b.onclick=function(){
@@ -176,29 +397,40 @@ function vVacation(){
   }});
 }
 function vCalendar(){
-  var html='<div class="card"><h2>이번 주</h2>';
+  var html='<div class="card"><h2>🗓️ 이번 주</h2>';
   for(var i=0;i<7;i++){
     var d=new Date();d.setDate(d.getDate()-d.getDay()+i);
     var ds=L.fmtDate(d);
-    html+='<h3>'+ds.slice(5)+' ('+['일','월','화','수','목','금','토'][i]+')</h3>'+eventList(ds);
+    var isToday=ds===todayStr(0);
+    html+='<div class="day-head'+(isToday?' today':'')+'">'+(isToday?'👉 ':'')+ds.slice(5)+' ('+['일','월','화','수','목','금','토'][i]+')'+(isToday?' <span class="badge green">오늘</span>':'')+'</div>'+eventList(ds);
   }
   $('view').innerHTML=html+'</div>';
 }
 function vAsk(){
-  var kids=state.members.filter(function(m){return m.role==='kid'});
-  var html='<div class="card"><h2>부탁 남기기</h2><div class="row"><select id="reqKid">'+kids.map(function(k){return '<option value="'+k.id+'">'+esc(k.name)+'</option>'}).join('')+'</select>'
+  var html='<div class="card"><h2>🙏 부탁 남기기</h2><div class="row"><select id="reqKid" style="flex:0 0 130px">'
+    +kids().map(function(k){return '<option value="'+k.id+'">'+avatarOf(k.id)+' '+esc(k.name)+'</option>'}).join('')+'</select>'
     +'<input id="reqText" placeholder="엄마·아빠에게 부탁"><button class="act" id="reqBtn">남기기</button></div>'
-    +'<ul>'+state.requests.map(function(r){
-      var btns=parent&&r.status==='대기'?'<button class="ghost" data-approve="'+r.id+'">승인</button> <button class="ghost" data-reject="'+r.id+'">거절</button>':'';
-      return '<li>'+esc(member(r.memberId).name)+': '+esc(r.text)+' <span class="badge">'+esc(r.status)+'</span> '+btns+'</li>';
-    }).join('')+'</ul></div>';
-  html+='<div class="card"><h2>장보기</h2><div class="row"><input id="shopText" placeholder="떨어진 것"><button class="act" id="shopBtn">추가</button></div>'
-    +'<ul>'+state.shopping.map(function(s){return '<li><label><input type="checkbox" data-shop="'+s.id+'" '+(s.done?'checked':'')+' style="width:auto"> '+esc(s.title)+'</label></li>'}).join('')+'</ul></div>';
+    +(state.requests.length?state.requests.map(function(r){
+      var badgeCls=r.status==='승인'?'green':r.status==='거절'?'red':'blue';
+      var btns=parent&&r.status==='대기'
+        ?'<button class="ghost" data-approve="'+r.id+'">✅ 승인</button><button class="ghost red" data-reject="'+r.id+'">❌ 거절</button>':'';
+      return '<div class="item-row"><span>'+avatarOf(r.memberId)+'</span><span class="grow"><b>'+esc(member(r.memberId).name)+'</b>: '+esc(r.text)+'</span>'
+        +'<span class="badge '+badgeCls+'">'+esc(r.status)+'</span>'+btns+'</div>';
+    }).join(''):'<p class="empty">💌 아직 부탁이 없어요.</p>')
+    +'</div>';
+  html+='<div class="card"><h2>🛒 장보기</h2><div class="row"><input id="shopText" placeholder="떨어진 것"><button class="act blue" id="shopBtn">추가</button></div>'
+    +(state.shopping.length?state.shopping.map(function(s){
+      return '<div class="item-row'+(s.done?' done':'')+'"><button class="mini-check" data-shop="'+s.id+'" aria-label="장보기 완료 체크">'+(s.done?'✓':'')+'</button>'
+        +'<span class="grow">'+esc(s.title)+'</span></div>';
+    }).join(''):'<p class="empty">🧺 장볼 게 없어요.</p>')
+    +'</div>';
   $('view').innerHTML=html;
   $('reqBtn').onclick=function(){var v=$('reqText').value.trim();if(!v)return;state.requests.push({id:'r'+Date.now(),memberId:$('reqKid').value,text:v,status:'대기'});save();render();};
   $('shopBtn').onclick=function(){var v=$('shopText').value.trim();if(!v)return;state.shopping.push({id:'s'+Date.now(),title:v,done:false});save();render();};
-  document.querySelectorAll('[data-shop]').forEach(function(cb){cb.onchange=function(){var s=state.shopping.filter(function(x){return x.id===cb.dataset.shop})[0];s.done=cb.checked;save();}});
-  document.querySelectorAll('[data-approve]').forEach(function(b){b.onclick=function(){state.requests.filter(function(r){return r.id===b.dataset.approve})[0].status='승인';save();render();}});
+  document.querySelectorAll('[data-shop]').forEach(function(btn){btn.onclick=function(){
+    var s=state.shopping.filter(function(x){return x.id===btn.dataset.shop})[0];s.done=!s.done;save();render();
+  }});
+  document.querySelectorAll('[data-approve]').forEach(function(b){b.onclick=function(){state.requests.filter(function(r){return r.id===b.dataset.approve})[0].status='승인';save();render();celebrate('✅ 부탁 승인!');}});
   document.querySelectorAll('[data-reject]').forEach(function(b){b.onclick=function(){state.requests.filter(function(r){return r.id===b.dataset.reject})[0].status='거절';save();render();}});
 }
 $('parentBtn').onclick=function(){
