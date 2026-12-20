@@ -51,7 +51,7 @@ button.parent{background:var(--purple);color:#fff;border:0;border-bottom:4px sol
   padding:11px 18px;border-radius:16px;font-size:16px;text-transform:uppercase}
 
 /* ---------- 레이아웃 / 카드 ---------- */
-main{width:100%;padding:16px calc(16px + env(safe-area-inset-right)) calc(128px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));max-width:1100px;margin:auto}
+main{width:100%;padding:16px calc(16px + env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));max-width:1100px;margin:auto}
 .card{background:#fff;border:2px solid var(--line);border-bottom-width:5px;border-radius:24px;
   padding:20px;margin:14px 0}
 .card h2{font-size:24px;margin-bottom:6px}
@@ -132,12 +132,24 @@ button.ghost.red{color:var(--red-d)}
 
 /* ---------- 하단 내비 ---------- */
 nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;
-  border-top:2px solid var(--line);display:flex;justify-content:center;gap:6px;
-  padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
-nav#tabs button{flex:1;max-width:220px;border:2px solid transparent;background:transparent;
-  border-radius:18px;padding:8px 4px 6px;font-size:15px;color:var(--muted);
-  display:flex;flex-direction:column;align-items:center;gap:2px}
-nav#tabs button .tab-icon{font-size:30px;line-height:1.1}
+  border-top:2px solid var(--line);display:flex;justify-content:center;align-items:center;gap:4px;
+  padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+nav#tabs button{flex:1;max-width:170px;border:2px solid transparent;background:transparent;
+  border-radius:12px;padding:3px 4px 2px;font-size:12px;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:0}
+nav#tabs button .tab-icon{font-size:20px;line-height:1.05}
+nav#tabs button .tab-icon svg{width:23px;height:23px}
+nav#tabs button#tabsHideBtn{flex:0 0 auto;width:34px;height:34px;max-width:34px;padding:0;
+  border:2px solid var(--line);border-radius:50%;background:#fff;font-size:15px;color:var(--muted);
+  display:flex;align-items:center;justify-content:center}
+#tabsShowBtn{position:fixed;right:calc(10px + env(safe-area-inset-right));
+  bottom:calc(10px + env(safe-area-inset-bottom));z-index:31;width:38px;height:38px;padding:0;
+  border:2px solid var(--line);border-bottom-width:4px;border-radius:50%;background:#fff;
+  font-size:17px;color:var(--muted);display:none;align-items:center;justify-content:center;
+  box-shadow:0 2px 8px rgba(0,0,0,.12)}
+body.tabs-hidden nav#tabs{display:none}
+body.tabs-hidden #tabsShowBtn{display:flex}
+body.tabs-hidden main{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
 nav#tabs button.on{background:#ddf4ff;border-color:#84d8ff;color:var(--blue-d)}
 
 /* ---------- 게이트 ---------- */
@@ -217,7 +229,7 @@ textarea:focus{border-color:var(--blue)}
 
 /* iPad 12.9 가로 (1366x1024) 등 넓은 가로 화면 */
 @media (min-width:1024px) and (orientation:landscape){
-  main{max-width:1366px;padding:18px calc(22px + env(safe-area-inset-right)) calc(128px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left))}
+  main{max-width:1366px;padding:18px calc(22px + env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left))}
   header{padding:12px 26px}
   .today-layout{grid-template-columns:minmax(360px,5fr) 7fr;align-items:start}
   .kids-grid{grid-template-columns:repeat(3,1fr)}
@@ -225,8 +237,9 @@ textarea:focus{border-color:var(--blue)}
   .msg-grid{grid-template-columns:1fr 1fr;align-items:start}
   .week-grid{grid-template-columns:repeat(7,1fr);align-items:start}
   .month-cell{min-height:118px}
-  nav#tabs button{max-width:300px;font-size:17px;padding:10px 4px 8px}
-  nav#tabs button .tab-icon{font-size:34px}
+  nav#tabs button{max-width:190px;font-size:13px;padding:3px 4px 2px}
+  nav#tabs button .tab-icon{font-size:22px}
+  nav#tabs button .tab-icon svg{width:25px;height:25px}
   .card h2{font-size:26px}
 }
 @media (min-width:700px) and (max-width:1023px){
@@ -239,7 +252,7 @@ textarea:focus{border-color:var(--blue)}
   .pill{font-size:15px;padding:6px 11px}
   .card{padding:16px}.card h2{font-size:21px}
   .grade-btns{margin-left:0}
-  nav#tabs button{font-size:13px}nav#tabs button .tab-icon{font-size:26px}
+  nav#tabs button{font-size:11px}nav#tabs button .tab-icon{font-size:18px}nav#tabs button .tab-icon svg{width:21px;height:21px}
 }
 
 /* ---------- v0.3: 버튼 피드백 / 로딩 / 캐릭터 / PIN ---------- */
@@ -267,7 +280,7 @@ nav#tabs button:active{transform:translateY(2px) scale(.94)}
 .avatar .char{margin:auto}
 #gate .mascot .char{margin:0 auto}
 .logo .mascot{display:flex;align-items:center}
-.tab-icon{display:flex;align-items:center;justify-content:center;height:36px}
+.tab-icon{display:flex;align-items:center;justify-content:center;height:24px}
 .tab-icon svg{display:block}
 nav#tabs button.on .tab-icon{animation:pop .35s ease}
 #loading{position:fixed;inset:0;z-index:200;background:rgba(255,253,245,.82);display:flex;
@@ -386,6 +399,8 @@ button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:
 .gcal-row input[type=checkbox]{width:24px;height:24px;flex:0 0 auto;accent-color:var(--green)}
 .gcal-row.dup{opacity:.55}
 .gcal-meta{color:var(--muted);font-size:14px;font-weight:700}
+#syncState{font-size:13px;color:var(--muted);font-weight:700;white-space:nowrap}
+.gcal-who{color:var(--blue-d);font-weight:900}
 .big-supply{font-size:20px;font-weight:800;margin:6px 0}
 .big-supply .who-name{font-weight:900}
 /* 아이패드 가로: 오늘 탭 한 화면(아이모드만). 헤더·탭바 실제 높이만큼 flex로 나눠 겹침·잘림 방지 */
@@ -404,7 +419,7 @@ button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:
   /* 부모모드: 한 화면 고정 해제, 페이지 스크롤로 컨트롤 패널 전체 표시 */
   body[data-tab="today"].parent-on{height:auto;overflow:visible}
   body[data-tab="today"].parent-on main{height:auto;overflow:visible;
-    padding:10px calc(18px + env(safe-area-inset-right)) calc(128px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
+    padding:10px calc(18px + env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
   body[data-tab="today"].parent-on .today-layout{align-items:start}
   body[data-tab="today"].parent-on .kids-grid{height:auto;grid-template-rows:none}
   body[data-tab="today"] .today-layout{flex:1;min-height:0;min-width:0;
@@ -418,8 +433,8 @@ button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:
   body[data-tab="today"] .contact-strip{flex:0 0 auto;margin-bottom:8px;padding:5px 12px}
   body[data-tab="today"] .parent-panel{padding:10px 16px;margin:0 0 8px}
   body[data-tab="today"] .parent-panel .panel-btns button{padding:9px 6px;font-size:15px}
-  body[data-tab="today"] nav#tabs{padding:6px calc(12px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
-  body[data-tab="today"] .tab-icon{height:28px}
+  body[data-tab="today"] nav#tabs{padding:4px calc(10px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+  body[data-tab="today"] .tab-icon{height:24px}
 }
 </style></head><body>
 <div id="gate" hidden>
@@ -440,7 +455,7 @@ button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:
   <div class="top-right">
     <span class="pill fire" id="streakPill" title="오늘 퀘스트 완료">🔥 0/0</span>
     <span class="pill dollar" id="dollarPill" title="아이들 달러 합계">💵 $0</span>
-    <span id="saveState"></span>
+    <span id="saveState"></span><span id="syncState" title="구글캘린더 자동 동기화"></span>
     <button class="sound" id="refreshBtn" title="새로고침" aria-label="새로고침">🔄</button>
     <button class="sound" id="soundBtn" title="소리 켜기/끄기" aria-label="소리 켜기 끄기">🔊</button>
     <button class="sound" id="settingsBtn" title="연동·연락처 설정" aria-label="연동·연락처 설정" aria-expanded="false" hidden>⚙️</button>
@@ -451,10 +466,11 @@ button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:
 <div id="settingsArea"></div>
 <main id="view"></main>
 <nav id="tabs"></nav>
+<button id="tabsShowBtn" title="메뉴 보이기" aria-label="하단 메뉴 보이기">⌃</button>
 </div>
 <div id="modalRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
-<script src="logic.js"></script>
+<script src="logic.js?v=090"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -474,8 +490,19 @@ function saveContacts(){localStorage.setItem('fd_contacts',JSON.stringify(contac
 var calMode='month',calCursor=new Date(),msgTo='dad',msgFrom=null;
 var settingsOpen=false;
 /* v0.8 구글캘린더 가져오기 상태(선택한 캘린더 id만 이 기기에 저장) */
-var gcal={cals:null,sel:{},events:null,checked:{},members:[],range:'month',from:'',to:'',msg:'',busy:false};
+var gcal={cals:null,sel:{},events:null,checked:{},members:[],range:'month',from:'',to:'',msg:'',busy:false,
+  syncing:false,lastSync:localStorage.getItem('fd_gcal_last_sync')||''};
 try{(JSON.parse(localStorage.getItem('fd_gcal_cals')||'[]')).forEach(function(id){gcal.sel[id]=true})}catch(e){}
+/* v0.9 하단 메뉴 숨김(기기 저장) */
+var tabsHidden=localStorage.getItem('fd_tabs_hidden')==='1';
+function applyTabsHidden(){
+  document.body.classList.toggle('tabs-hidden',tabsHidden);
+  var b=$('tabsShowBtn');if(b)b.style.display=tabsHidden?'flex':'none';
+}
+function setTabsHidden(v){
+  tabsHidden=!!v;localStorage.setItem('fd_tabs_hidden',tabsHidden?'1':'0');
+  applyTabsHidden();sndClick();
+}
 /* 표시용 팔레트/아바타 (state의 색은 건드리지 않음) */
 var PALETTE={dad:'#1cb0f6',mom:'#ff86d0',kid1:'#58cc02',kid2:'#ff9600',haeun:'#ce82ff'};
 
@@ -667,6 +694,8 @@ async function boot(){
     if(soundOn)sndSuccess();
   };
   $('refreshBtn').onclick=refreshState;
+  $('tabsShowBtn').onclick=function(){setTabsHidden(false)};
+  applyTabsHidden();
   $('settingsBtn').onclick=function(){
     if(!parent){sndClick();openParentModal();return}
     settingsOpen=!settingsOpen;sndClick();render();
@@ -703,7 +732,7 @@ async function enter(){
   }catch(e){hideLoading();btn.disabled=false;btn.textContent='들어가기 ▶';sndError();$('gateMsg').textContent='연결 실패: '+e.message;return}
   hideLoading();btn.disabled=false;btn.textContent='들어가기 ▶';
   sessionStorage.setItem('fd_code',familyCode);
-  $('gate').hidden=true;$('app').hidden=false;render();sndSuccess();loadVacation();
+  $('gate').hidden=true;$('app').hidden=false;render();sndSuccess();loadVacation();startGcalAutoSync();
 }
 function updateSoundBtn(){$('soundBtn').textContent=soundOn?'🔊':'🔇'}
 async function refreshState(){
@@ -777,7 +806,7 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · 🌤️ 날씨 연동 예정';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.9.0';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
@@ -798,8 +827,10 @@ function render(){
   var tabs=[['today','home','오늘'],['vacation','beach','방학'],['calendar','cal','달력'],['msg','mail','메시지'+(unread?' <span class="unread-dot">'+unread+'</span>':'')]];
   $('tabs').innerHTML=tabs.map(function(t){
     return '<button data-tab="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'"><span class="tab-icon">'+tabIconSvg(t[1])+'</span>'+t[2]+'</button>';
-  }).join('');
-  Array.prototype.forEach.call($('tabs').children,function(b){b.onclick=function(){tab=b.dataset.tab;render();window.scrollTo(0,0)}});
+  }).join('')+'<button id="tabsHideBtn" title="메뉴 숨기기" aria-label="하단 메뉴 숨기기">⌄</button>';
+  Array.prototype.forEach.call($('tabs').querySelectorAll('[data-tab]'),function(b){b.onclick=function(){tab=b.dataset.tab;render();window.scrollTo(0,0)}});
+  $('tabsHideBtn').onclick=function(){setTabsHidden(true)};
+  applyTabsHidden();updateSyncLabel();
   document.body.dataset.tab=tab;document.body.classList.toggle('parent-on',!!parent);
   ({today:vToday,vacation:vVacation,calendar:vCalendar,msg:vMsg})[tab]();
   bindSettings();
@@ -1023,10 +1054,14 @@ function openEventForm(eventId,occDate,presetDate){
         changes.id='x'+Date.now();changes.exceptions=[];
         state.events.push(changes);
       }else if(recurring&&scope==='one'){
-        L.detachOccurrence(state.events,e.id,occDate||e.date,changes,'x'+Date.now());
+        var detached=L.detachOccurrence(state.events,e.id,occDate||e.date,changes,'x'+Date.now());
+        if(detached&&e.source==='gcal')detached.memberManual=true;
       }else{
+        var membersChanged=JSON.stringify(L.eventMemberIds(e).slice().sort())
+          !==JSON.stringify(selMembers.slice().sort());
         for(var k in changes)e[k]=changes[k];
         if(!Array.isArray(e.exceptions))e.exceptions=[];
+        if(e.source==='gcal'&&membersChanged)e.memberManual=true;
       }
       save();closeModal();render();celebrate('📌 일정 저장했어요!');
     };
@@ -1045,11 +1080,19 @@ function confirmDeleteEvent(eventId,occDate){
       +'<div class="scope-row"><button class="act blue" id="delOne">이 일정만 삭제</button>'
       +'<button class="act red" id="delAll">전체 반복 삭제</button></div>'
       :'<div class="scope-row"><button class="act red" id="delAll">삭제하기</button></div>'));
+  function tombstone(){
+    if(e.source!=='gcal')return;
+    state.gcalTombstones=Array.isArray(state.gcalTombstones)?state.gcalTombstones:[];
+    [L.gcalIdentityKey({id:e.sourceId,calendarId:e.calendarId,start:e.date}),e.sourceKey]
+      .forEach(function(k){if(k&&state.gcalTombstones.indexOf(k)<0)state.gcalTombstones.push(k)});
+  }
   if(recurring)$('delOne').onclick=function(){
+    tombstone();
     L.removeEventOccurrence(state.events,eventId,occDate,'one');
     save();closeModal();render();toastMsg('이 날짜 일정만 지웠어요','happy');
   };
   $('delAll').onclick=function(){
+    tombstone();
     L.removeEventOccurrence(state.events,eventId,occDate,'all');
     save();closeModal();render();toastMsg('일정을 지웠어요','happy');
   };
@@ -1107,8 +1150,79 @@ function gcalRange(){
   var to=L.fmtDate(new Date(y,m+(gcal.range==='next'?2:1),0));
   return{from:from,to:to};
 }
+
+/* ===== v0.9 구글캘린더 자동 동기화 =====
+   앱 열 때 + 10분 간격 + 화면 복귀 시. 선택 캘린더가 없으면 이름 '가족' 캘린더.
+   범위: 오늘~90일 뒤(백엔드 92일 제한 안). 실패하면 조용히 다음 주기에 재시도. */
+function syncLabelText(){
+  if(gcal.syncing)return '🔄 캘린더 동기화 중…';
+  if(!gcal.lastSync)return '';
+  var d=new Date(gcal.lastSync);
+  if(isNaN(d))return '';
+  var p=function(n){return ('0'+n).slice(-2)};
+  return '📅 동기화 '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function updateSyncLabel(){var el=$('syncState');if(el)el.textContent=syncLabelText()}
+function gcalSyncRange(){
+  var now=new Date();
+  return {from:L.fmtDate(now),to:L.fmtDate(new Date(now.getFullYear(),now.getMonth(),now.getDate()+90))};
+}
+async function gcalAutoSync(){
+  if(!API||!state||!familyCode||gcal.syncing||document.hidden)return;
+  gcal.syncing=true;updateSyncLabel();
+  try{
+    var ids=Object.keys(gcal.sel);
+    if(!ids.length){
+      var rc=await apiPost({action:'calendars',familyCode:familyCode,code:familyCode});
+      if(!rc.ok)throw new Error(rc.error||'calendars');
+      gcal.cals=rc.calendars||[];
+      var fam=gcal.cals.filter(function(c){return c.name==='가족'})[0];
+      if(!fam){gcal.syncing=false;updateSyncLabel();return}
+      ids=[fam.id];gcal.sel[fam.id]=true;
+      localStorage.setItem('fd_gcal_cals',JSON.stringify(ids));
+    }
+    var range=gcalSyncRange(),all=[],seen={};
+    for(var i=0;i<ids.length;i++){
+      var r=await apiPost({action:'calendarEvents',familyCode:familyCode,code:familyCode,
+        calendarId:ids[i],from:range.from,to:range.to});
+      if(!r.ok)throw new Error(r.error||'calendarEvents');
+      (r.events||[]).forEach(function(g){
+        var k=L.gcalIdentityKey(g);
+        if(k&&seen[k])return;seen[k]=true;all.push(g);
+      });
+    }
+    var res=L.gcalSyncMerge(state.events,all,{from:range.from,to:range.to,calendarIds:ids,
+      tombstones:state.gcalTombstones||[],
+      newId:function(g,n){return 'g'+Date.now()+'-'+n}});
+    gcal.lastSync=new Date().toISOString();
+    localStorage.setItem('fd_gcal_last_sync',gcal.lastSync);
+    if(res.changed){
+      state.events=res.events;
+      save();render();
+    }
+  }catch(e){/* 조용히 실패: 다음 주기에 재시도 */}
+  gcal.syncing=false;updateSyncLabel();
+}
+var gcalSyncTimer=null;
+function startGcalAutoSync(){
+  gcalAutoSync();
+  if(gcalSyncTimer)return;
+  gcalSyncTimer=setInterval(gcalAutoSync,10*60*1000);
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden)return;
+    var last=gcal.lastSync?new Date(gcal.lastSync).getTime():0;
+    if(Date.now()-last>10*60*1000)gcalAutoSync();
+  });
+}
+function gcalWhoHtml(g){
+  var ids=L.gcalAutoMembers(g.title);
+  if(ids.length>=5)return '<span class="gcal-who">🏠 가족 모두</span>';
+  return '<span class="gcal-who">'+ids.map(function(id){
+    return avatarOf(id,'normal',22)+' '+esc(member(id).name)}).join(' · ')+'</span>';
+}
 function gcalHtml(){
-  var h='<p class="kid-meta">구글캘린더 일정을 골라 대시보드 일정으로 가져와요. 이미 있는 일정(같은 제목·날짜·시간)은 자동으로 제외돼요.</p>';
+  var h='<p class="kid-meta">선택한 캘린더는 앱을 열 때와 10분마다 자동으로 동기화돼요(오늘~90일). 참여자는 제목으로 자동 구분돼요. 아래 미리보기는 수동으로 골라 가져올 때 써요.</p>'
+    +'<p class="kid-meta">'+esc(syncLabelText()||'아직 자동 동기화 전이에요.')+' <button type="button" class="icon-btn" id="gcalSyncNow">지금 동기화</button></p>';
   if(gcal.msg)h+='<p class="kid-meta">'+esc(gcal.msg)+'</p>';
   if(!gcal.cals){
     h+='<div class="row"><button class="act blue" id="gcalLoad"'+(gcal.busy?' disabled':'')+'>'
@@ -1135,14 +1249,11 @@ function gcalHtml(){
           return '<label class="gcal-row'+(dup?' dup':'')+'"><input type="checkbox" data-gcal-ev="'+i+'"'
             +(dup?' disabled':(gcal.checked[i]?' checked':''))+'>'
             +'<span>'+esc(L.gcalDateOf(g))+' '+esc(L.gcalTimeOf(g)||'종일')+' '+esc(g.title)
+            +' '+gcalWhoHtml(g)
             +' <span class="gcal-meta">'+esc(g.calendarName||'')+(g.location?' · 📍'+esc(g.location):'')+'</span>'
             +(dup?' <span class="badge">이미 있음</span>':'')+'</span></label>';
         }).join('')+'</div>';
-      h+='<p class="kid-meta">가져올 일정 참여자</p><div class="toggle-row">'
-        +state.members.map(function(m){
-          return '<button type="button" class="toggle-chip'+(gcal.members.indexOf(m.id)>=0?' on':'')
-            +'" data-gcal-member="'+m.id+'">'+avatarOf(m.id,'normal',26)+' '+esc(m.name)+'</button>'}).join('')
-        +'</div>'
+      h+='<p class="kid-meta">참여자는 제목으로 자동 지정돼요. 다르면 가져온 뒤 일정 수정에서 바꾸면 자동 동기화가 덮어쓰지 않아요.</p>'
         +'<div class="scope-row"><button class="act" id="gcalImport">가져오기 ✅</button></div>';
     }
   }
@@ -1155,6 +1266,7 @@ function gcalFail(r){
   sndError();
 }
 function bindGcal(){
+  if($('gcalSyncNow'))$('gcalSyncNow').onclick=async function(){await gcalAutoSync();render()};
   if($('gcalLoad'))$('gcalLoad').onclick=async function(){
     if(!API){gcal.msg='서버 주소(?api=)가 없어 캘린더를 불러올 수 없어요.';render();return}
     gcal.busy=true;gcal.msg='';render();
@@ -1164,8 +1276,10 @@ function bindGcal(){
       else{
         gcal.cals=r.calendars||[];gcal.msg='';
         if(!Object.keys(gcal.sel).length&&gcal.cals.length){
-          var prim=gcal.cals.filter(function(c){return c.primary})[0]||gcal.cals[0];
-          gcal.sel[prim.id]=true;
+          var fam=gcal.cals.filter(function(c){return c.name==='가족'})[0]
+            ||gcal.cals.filter(function(c){return c.primary})[0]||gcal.cals[0];
+          gcal.sel[fam.id]=true;
+          localStorage.setItem('fd_gcal_cals',JSON.stringify(Object.keys(gcal.sel)));
         }
       }
     }catch(e){gcalFail({message:e.message})}
@@ -1199,24 +1313,17 @@ function bindGcal(){
       all.sort(function(a,b){return String(a.start).localeCompare(String(b.start))});
       gcal.events=all;gcal.checked={};
       all.forEach(function(g,i){if(!L.gcalIsDuplicate(state.events,g))gcal.checked[i]=true});
-      if(!gcal.members.length)gcal.members=state.members.map(function(m){return m.id});
     }catch(e){gcalFail({message:e.message})}
     gcal.busy=false;render();
   };
   document.querySelectorAll('[data-gcal-ev]').forEach(function(cb){cb.onchange=function(){
     if(cb.checked)gcal.checked[cb.dataset.gcalEv]=true;else delete gcal.checked[cb.dataset.gcalEv];
   }});
-  document.querySelectorAll('[data-gcal-member]').forEach(function(b){b.onclick=function(){
-    var id=b.dataset.gcalMember,i=gcal.members.indexOf(id);
-    if(i>=0)gcal.members.splice(i,1);else gcal.members.push(id);
-    b.classList.toggle('on',gcal.members.indexOf(id)>=0);sndClick();
-  }});
   if($('gcalImport'))$('gcalImport').onclick=function(){
     var picked=(gcal.events||[]).filter(function(g,i){return gcal.checked[i]&&!L.gcalIsDuplicate(state.events,g)});
     if(!picked.length){sndError();toastMsg('가져올 일정을 골라 주세요','normal');return}
-    if(!gcal.members.length){sndError();toastMsg('참여자를 한 명 이상 골라 주세요','normal');return}
     picked.forEach(function(g,i){
-      state.events.push(L.gcalToDashEvent(g,gcal.members,'g'+Date.now()+'-'+i));
+      state.events.push(L.gcalToDashEvent(g,L.gcalAutoMembers(g.title),'g'+Date.now()+'-'+i));
     });
     save();render();celebrate('📅 구글캘린더 일정 '+picked.length+'개를 가져왔어요!');
   };
