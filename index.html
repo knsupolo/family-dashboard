@@ -411,7 +411,7 @@ body.settings-open{overflow:hidden}
 .gcal-who{color:var(--blue-d);font-weight:900}
 .big-supply{font-size:20px;font-weight:800;margin:6px 0}
 .big-supply .who-name{font-weight:900}
-/* ---------- v0.9.3: 프로필 사진 / 부모 컨트롤 접기 ---------- */
+/* ---------- v0.10.0: 프로필 사진 / 부모 컨트롤 접기 ---------- */
 .avatar-photo{border-radius:50%;object-fit:cover;display:inline-block;vertical-align:middle;background:#fff}
 .avatar.has-photo{overflow:hidden;padding:0}
 .avatar.has-photo .avatar-photo{width:100%;height:100%;display:block}
@@ -471,6 +471,21 @@ body.settings-open{overflow:hidden}
   /* 방학 등 나머지 탭: 본문 영역 안에서만 스크롤 */
   body[data-tab="vacation"] main{overflow-y:auto;display:block}
 }
+
+/* ---------- v0.10 체크 탭 ---------- */
+.check-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.check-row{display:flex;align-items:center;gap:12px;padding:10px 6px;border-bottom:2px dashed #eef2e6}
+.check-row .check{width:56px;height:56px;flex:0 0 56px;font-size:30px;border-radius:18px}
+.check-row .qtitle{font-size:21px;font-weight:800;word-break:keep-all}
+.check-row.done .qtitle{color:#9db38f;text-decoration:line-through}
+.slot-head{font-size:16px;font-weight:900;color:#7a8a6d;margin:14px 0 2px}
+@media (min-width:1024px) and (orientation:landscape){
+  body[data-tab="check"] main,body[data-tab="schedule"] main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+  body[data-tab="check"] .check-grid{flex:1;min-height:0}
+  body[data-tab="check"] .check-grid>.card{overflow-y:auto;min-height:0;margin:0}
+  body[data-tab="schedule"] .cal-card{flex:1;min-height:0;overflow-y:auto}
+}
+@media (max-width:760px){.check-grid{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <div id="gate" hidden>
   <div class="gate-card">
@@ -504,7 +519,7 @@ body.settings-open{overflow:hidden}
 </div>
 <div id="modalRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
-<script src="logic.js?v=093"></script>
+<script src="logic.js?v=100"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -523,7 +538,7 @@ try{contacts=Object.assign(contacts,JSON.parse(localStorage.getItem('fd_contacts
 function saveContacts(){localStorage.setItem('fd_contacts',JSON.stringify(contacts))}
 var calMode='month',calCursor=new Date(),msgTo='dad',msgFrom=null;
 var settingsOpen=false;
-/* v0.9.3 부모 컨트롤 접기(기기 저장) */
+/* v0.10.0 부모 컨트롤 접기(기기 저장) */
 var panelCollapsed=localStorage.getItem('fd_panel_collapsed')==='1';
 /* v0.8 구글캘린더 가져오기 상태(선택한 캘린더 id만 이 기기에 저장) */
 var gcal={cals:null,sel:{},events:null,checked:{},members:[],range:'month',from:'',to:'',msg:'',busy:false,
@@ -621,6 +636,7 @@ function tabIconSvg(name){
     home:'<path d="M8 30 L24 12 L40 30 L35 30 L35 42 L13 42 L13 30 Z" fill="#58cc02"/><rect x="20" y="32" width="8" height="10" rx="2" fill="#fff"/>',
     beach:'<circle cx="24" cy="18" r="9" fill="#ffc800"/><path d="M6 38 Q14 32 22 38 Q30 44 38 38 L42 38 L42 44 L6 44 Z" fill="#1cb0f6"/>',
     cal:'<rect x="7" y="11" width="34" height="32" rx="6" fill="#fff" stroke="#1cb0f6" stroke-width="4"/><rect x="7" y="11" width="34" height="10" rx="5" fill="#1cb0f6"/><circle cx="16" cy="30" r="3.5" fill="#58cc02"/><circle cx="24" cy="30" r="3.5" fill="#ffc800"/><circle cx="32" cy="30" r="3.5" fill="#ff86d0"/>',
+    check:'<rect x="7" y="7" width="34" height="34" rx="10" fill="#58cc02"/><path d="M15 25 L22 32 L34 17" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
     mail:'<rect x="5" y="13" width="38" height="26" rx="6" fill="#ff86d0"/><path d="M7 16 L24 30 L41 16" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>'
   };
   return '<svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true">'+(paths[name]||paths.home)+'</svg>';
@@ -837,7 +853,7 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.9.3';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.0';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
@@ -853,9 +869,9 @@ function render(){
   var totalDone=0,totalQuests=0,totalDollars=0;
   kids().forEach(function(k){var s=questStats(k.id);totalDone+=s.done;totalQuests+=s.total;totalDollars+=vacLinked()?L.vacBalance(vacState,k.id):(state.dollars[k.id]||0)});
   $('streakPill').textContent='🔥 '+totalDone+'/'+totalQuests;
-  $('dollarPill').textContent='💵 $'+totalDollars;
+  $('dollarPill').textContent='💵 $'+totalDollars;$('dollarPill').style.display=parent?'':'none';
   var unread=state.requests.filter(function(r){return !r.read&&r.status!=='승인'&&r.status!=='거절'}).length;
-  var tabs=[['today','home','오늘'],['vacation','beach','방학'],['calendar','cal','달력'],['msg','mail','메시지'+(unread?' <span class="unread-dot">'+unread+'</span>':'')]];
+  var tabs=[['today','home','오늘'],['schedule','cal','일정'],['check','check','체크'],['msg','mail','메시지'+(unread?' <span class="unread-dot">'+unread+'</span>':'')]];
   $('tabs').innerHTML=tabs.map(function(t){
     return '<button data-tab="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'"><span class="tab-icon">'+tabIconSvg(t[1])+'</span>'+t[2]+'</button>';
   }).join('')+'<button id="tabsHideBtn" title="메뉴 숨기기" aria-label="하단 메뉴 숨기기">⌄</button>';
@@ -863,7 +879,8 @@ function render(){
   $('tabsHideBtn').onclick=function(){setTabsHidden(true)};
   applyTabsHidden();updateSyncLabel();
   document.body.dataset.tab=tab;document.body.classList.toggle('parent-on',!!parent);
-  ({today:vToday,vacation:vVacation,calendar:vCalendar,msg:vMsg})[tab]();
+  if(tab==='vacation'||tab==='calendar')tab='schedule';
+  ({today:vToday,schedule:vSchedule,check:vCheck,msg:vMsg})[tab]();
   bindSettings();
   bindDetailClicks();
 }
@@ -895,7 +912,7 @@ function kidCardHead(k){
   return '<div class="kid-head"><div class="avatar'+(photo?' has-photo':'')+'" style="border-color:'+colorOf(k.id)+'">'
     +(photo?'<img class="avatar-photo" src="'+photo+'" alt="'+esc(k.name)+' 프로필 사진">':avatarOf(k.id))+'</div>'
     +'<div><h3 style="color:'+colorOf(k.id)+'">'+esc(k.name)+'</h3>'
-    +'<span class="badge">💵 $'+(vacLinked()?L.vacBalance(vacState,k.id):(state.dollars[k.id]||0))+'</span></div></div>';
+    +(parent?'<span class="badge">💵 $'+(vacLinked()?L.vacBalance(vacState,k.id):(state.dollars[k.id]||0))+'</span>':'')+'</div></div>';
 }
 
 function openModal(html,pinMode){
@@ -1461,7 +1478,7 @@ function bindSettings(){
     save();render();toastMsg(member(b.dataset.photoClear).name+' 기본 캐릭터로 돌아갔어요','normal');
   }});
 }
-/* v0.9.3 프로필 사진: 정사각형으로 잘라 작게 줄여 state에 저장(모든 기기 공유).
+/* v0.10.0 프로필 사진: 정사각형으로 잘라 작게 줄여 state에 저장(모든 기기 공유).
    백엔드가 시트 셀 저장이라 dataURL 글자 수 상한(L.PHOTO_MAX_CHARS)까지 단계별로 줄인다. */
 function handlePhotoFile(kidId,file){
   if(!file)return;
@@ -1721,6 +1738,127 @@ function vVacationLinked(){
     var ok=await vacMutate(function(vs){amt=L.vacApplyGrade(vs,p[0],p[1],parent,todayStr(0))});
     if(ok)celebrate('💵 '+member(p[0]).name+'에게 $'+amt+' 지급! 방학앱에도 저장됐어요.');
   }});
+}
+
+/* ---------- v0.10 일정(달력+방학 기간) / 체크 ---------- */
+function vacationPeriodHtml(){
+  var vac=vacLinked()&&vacState.vacation;
+  var period='';
+  if(vac){
+    var parts=['kid1','kid2','haeun'].filter(function(id){return vac[id]&&vac[id].start})
+      .map(function(id){return member(id).name+' '+vac[id].start.slice(5)+'~'+String(vac[id].end||'').slice(5)});
+    if(parts.length)period='🏖️ 방학 기간 · '+parts.join(' · ');
+  }
+  return '<div class="notice">'+(period||'🏖️ 방학 일정·보상은 방학계획표 앱에서 관리해요')
+    +' <a class="act blue" style="display:inline-block;text-decoration:none" href="'+VAC_URL+'" target="_blank" rel="noopener">🌴 방학앱 열기</a></div>';
+}
+function vSchedule(){
+  vCalendar();
+  var view=$('view');
+  view.innerHTML=vacationPeriodHtml()+view.innerHTML;
+  document.querySelectorAll('[data-calmode]').forEach(function(b){b.onclick=function(){calMode=b.dataset.calmode;render()}});
+  $('calPrev').onclick=function(){shiftCal(-1)};
+  $('calNext').onclick=function(){shiftCal(1)};
+  $('calToday').onclick=function(){calCursor=new Date();render()};
+}
+function checkRowHtml(k,it){
+  var wait=it.needParent&&it.done&&!it.parentOk;
+  var confirm=(parent&&wait)?'<button class="act" data-check-confirm="'+k.id+':'+esc(it.id)+'">부모 확인 ✅</button>':'';
+  var del=(parent&&!it.auto&&it.kind!=='vac')?'<button class="ghost" data-check-del="'+esc(it.id)+'" aria-label="항목 삭제">🗑️</button>':'';
+  return '<div class="check-row'+(it.done?' done':'')+'">'
+    +'<button class="check" data-check-toggle="'+k.id+':'+esc(it.id)+'" aria-label="체크">'+(it.done?'✓':'')+'</button>'
+    +'<span class="qtitle">'+esc(it.title)+(wait?' <span class="badge">부모 확인 대기</span>':'')+(it.parentOk?' <span class="badge green">확인됨</span>':'')+'</span>'
+    +confirm+del+'</div>';
+}
+function vCheck(){
+  var today=todayStr(0);
+  var html='<div class="check-grid">'+kids().map(function(k){
+    var items=L.checkItemsForDate(state,k.id,today).map(function(it){return it});
+    if(vacLinked()){
+      L.vacTodayQuests(vacState,k.id,today).forEach(function(q){
+        items.push({id:'vac:'+q.id,title:q.title,slot:'하교 후',kind:'vac',needParent:false,done:q.done,parentOk:false,auto:false});
+      });
+    }else{
+      (state.quests[k.id]||[]).forEach(function(q){
+        items.push({id:'quest:'+q.id,title:q.title,slot:'하교 후',kind:'quest',needParent:false,
+          done:!!(q.doneDates&&q.doneDates[today]),parentOk:false,auto:false});
+      });
+    }
+    items.sort(function(a,b){return L.CHECK_SLOTS.indexOf(a.slot)-L.CHECK_SLOTS.indexOf(b.slot)});
+    var done=items.filter(function(i){return i.done}).length;
+    var body='';
+    if(!items.length)body='<p class="empty">🌱 오늘 할 일이 없어요.</p>';
+    L.CHECK_SLOTS.forEach(function(slot){
+      var list=items.filter(function(i){return i.slot===slot});
+      if(list.length)body+='<div class="slot-head">'+slot+'</div>'+list.map(function(it){return checkRowHtml(k,it)}).join('');
+    });
+    var parentTools='';
+    if(parent){
+      var ev=vacLinked()?L.vacEvaluation(vacState,k.id,today):null;
+      var gradeBtns=vacLinked()?'<h3 style="margin-top:14px">🏆 오늘 하루 평가 ('+esc(member(parent).name)+(parent==='mom'?' · 절반 지급':'')+')</h3><div class="grade-btns">'
+        +L.VAC_GRADES.map(function(g){return '<button style="background:'+(GRADE_COLOR[g.label]||'#afafaf')+(ev&&ev.grade===g.id?';outline:3px solid #333':'')+'" data-vac-grade="'+k.id+':'+g.id+'">'+g.label+' $'+(parent==='dad'?g.dollars:g.dollars/2)+'</button>'}).join('')+'</div>'
+        +(ev?'<p class="kid-meta">평가 완료 · $'+ev.dollars+' 방학앱 잔액에 반영됐어요.</p>':''):'';
+      parentTools='<div style="margin-top:14px;border-top:2px dashed #e5e5e5;padding-top:12px">'
+        +'<div class="row"><input id="ci-'+k.id+'" placeholder="새 체크 항목"><select id="ci-slot-'+k.id+'">'
+        +L.CHECK_SLOTS.map(function(s){return '<option>'+s+'</option>'}).join('')+'</select></div>'
+        +'<div class="row" style="margin-top:8px"><select id="ci-kind-'+k.id+'"><option value="daily">매일 고정</option><option value="weekdays">요일 고정</option><option value="today">오늘만</option></select>'
+        +'<label class="kid-meta"><input type="checkbox" id="ci-need-'+k.id+'"> 부모 확인 필요</label>'
+        +'<button class="act" data-check-add="'+k.id+'">추가</button></div>'
+        +'<div class="row" id="ci-days-'+k.id+'" style="margin-top:8px">'+['일','월','화','수','목','금','토'].map(function(d,i){
+            return '<label class="kid-meta"><input type="checkbox" value="'+i+'"> '+d+'</label>'}).join('')+'</div>'
+        +gradeBtns+'</div>';
+    }
+    return '<div class="card" style="border-top:8px solid '+colorOf(k.id)+'">'+kidCardHead(k)
+      +progressBar(done,items.length,colorOf(k.id))+body+parentTools+'</div>';
+  }).join('')+'</div>';
+  if(parent)html+='<div class="card"><h2>🗂️ 체크 기록</h2><p class="kid-meta">기록은 자동으로 지워지지 않아요. 필요할 때만 직접 지워요.</p>'
+    +'<p><button class="ghost" id="checkRecordsDel">오늘 전 기록 지우기</button></p></div>';
+  $('view').innerHTML=html;
+  document.querySelectorAll('[data-check-toggle]').forEach(function(btn){btn.onclick=async function(){
+    var idx=btn.dataset.checkToggle.indexOf(':'),kid=btn.dataset.checkToggle.slice(0,idx),id=btn.dataset.checkToggle.slice(idx+1);
+    if(id.indexOf('vac:')===0){
+      var nowDone=false;
+      var ok=await vacMutate(function(vs){nowDone=L.vacToggleCheck(vs,kid,today,id.slice(4))});
+      if(ok&&nowDone)celebrate('⭐ 잘했어요, '+member(kid).name+'!');else if(ok)sndClick();
+      return;
+    }
+    if(id.indexOf('quest:')===0){
+      var q=(state.quests[kid]||[]).filter(function(x){return x.id===id.slice(6)})[0];
+      if(q){q.doneDates=q.doneDates||{};q.doneDates[today]=!q.doneDates[today];save();
+        if(q.doneDates[today])celebrate('⭐ 잘했어요, '+member(kid).name+'!');else sndClick();render();}
+      return;
+    }
+    var done=L.toggleCheckRecord(state,kid,today,id);save();
+    if(done)celebrate('⭐ 잘했어요, '+member(kid).name+'!');else sndClick();
+    render();
+  }});
+  document.querySelectorAll('[data-check-confirm]').forEach(function(btn){btn.onclick=function(){
+    var idx=btn.dataset.checkConfirm.indexOf(':');
+    L.confirmCheckRecord(state,btn.dataset.checkConfirm.slice(0,idx),today,btn.dataset.checkConfirm.slice(idx+1));
+    save();sndSuccess();render();
+  }});
+  document.querySelectorAll('[data-check-del]').forEach(function(btn){btn.onclick=function(){
+    state.checkItems=state.checkItems.filter(function(it){return it.id!==btn.dataset.checkDel});
+    save();sndClick();render();
+  }});
+  document.querySelectorAll('[data-check-add]').forEach(function(btn){btn.onclick=function(){
+    var kid=btn.dataset.checkAdd,title=$('ci-'+kid).value.trim();if(!title)return;
+    var kindSel=$('ci-kind-'+kid).value;
+    var days=Array.prototype.map.call(document.querySelectorAll('#ci-days-'+kid+' input:checked'),function(c){return +c.value});
+    state.checkItems.push({id:'c'+Date.now(),kidId:kid,title:title,
+      kind:kindSel==='today'?'today':'fixed',repeat:kindSel==='weekdays'?'weekdays':'daily',
+      days:days,slot:$('ci-slot-'+kid).value,date:today,needParent:$('ci-need-'+kid).checked});
+    save();sndSuccess();render();
+  }});
+  document.querySelectorAll('[data-vac-grade]').forEach(function(b){b.onclick=async function(){
+    var pp=b.dataset.vacGrade.split(':'),amt=0;
+    var ok=await vacMutate(function(vs){amt=L.vacApplyGrade(vs,pp[0],pp[1],parent,today)});
+    if(ok)celebrate('💵 '+member(pp[0]).name+'에게 $'+amt+' 지급! 방학앱에도 저장됐어요.');
+  }});
+  if(parent&&$('checkRecordsDel'))$('checkRecordsDel').onclick=function(){
+    if(!confirm('오늘 전 체크 기록을 지울까요?'))return;
+    var n=L.deleteCheckRecordsBefore(state,today);save();toastMsg(n+'개 기록을 지웠어요.','normal');render();
+  };
 }
 function calToggleHtml(){
   return '<div class="cal-toggle"><button data-calmode="month" class="'+(calMode==='month'?'on':'')+'">📆 월 보기</button>'

@@ -26,6 +26,8 @@
       ],
       savings: [],
       photos: {}, // kidId -> 작은 dataURL 프로필 사진 (v0.9.3, 모든 기기 공유)
+      checkItems: [], // v0.10 아이별 체크 항목 {id,kidId,title,kind,repeat,days,slot,date,needParent}
+      checkRecords: {}, // '날짜|kidId|itemId' -> {done,parentOk} 자동 삭제 없음, 수동 삭제만
       settings: { parentPinHash: { dad: '', mom: '' } }
     };
   }
@@ -170,6 +172,8 @@
     if (!s.settings || typeof s.settings !== 'object') s.settings = d.settings;
     if (!s.settings.parentPinHash) s.settings.parentPinHash = { dad: '', mom: '' };
     if (!Array.isArray(s.gcalTombstones)) s.gcalTombstones = [];
+    if (!Array.isArray(s.checkItems)) s.checkItems = [];
+    if (!s.checkRecords || typeof s.checkRecords !== 'object' || Array.isArray(s.checkRecords)) s.checkRecords = {};
     if (!s.photos || typeof s.photos !== 'object' || Array.isArray(s.photos)) s.photos = {};
     Object.keys(s.photos).forEach(function (k) {
       if (!isPhotoDataUrl(s.photos[k])) delete s.photos[k];
@@ -514,7 +518,75 @@
     return { events: events, added: added, updated: updated, removed: removed,
              changed: added + updated + removed > 0 };
   }
-  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent, gcalAutoMembers: gcalAutoMembers, gcalIsExcluded: gcalIsExcluded, gcalIdentityKey: gcalIdentityKey, gcalSyncMerge: gcalSyncMerge, FAMILY_ALL: FAMILY_ALL, isPhotoDataUrl: isPhotoDataUrl, PHOTO_MAX_CHARS: PHOTO_MAX_CHARS };
+
+  /* ---------- v0.10 아이별 체크리스트 ---------- */
+  var CHECK_SLOTS = ['아침', '하교 후', '저녁'];
+  function checkKey(dateStr, kidId, itemId) { return dateStr + '|' + kidId + '|' + itemId; }
+  function checkItemOccursOn(item, dateStr) {
+    if (!item) return false;
+    if (item.kind === 'today') return item.date === dateStr;
+    if (item.repeat === 'weekdays') {
+      var dow = new Date(dateStr + 'T00:00:00Z').getUTCDay();
+      return Array.isArray(item.days) && item.days.indexOf(dow) >= 0;
+    }
+    return true; // 매일 고정
+  }
+  // 오늘 체크 목록: 고정/오늘만 항목 + 일정·준비물 연동 자동 항목. 방학 퀘스트는 프론트에서 같은 목록에 섞는다.
+  function checkItemsForDate(state, kidId, dateStr) {
+    var out = (state.checkItems || []).filter(function (it) {
+      return it.kidId === kidId && checkItemOccursOn(it, dateStr);
+    }).map(function (it) {
+      var r = (state.checkRecords || {})[checkKey(dateStr, kidId, it.id)] || {};
+      return { id: it.id, title: it.title, slot: it.slot || '저녁', kind: it.kind || 'fixed',
+               needParent: !!it.needParent, done: !!r.done, parentOk: !!r.parentOk, auto: false };
+    });
+    (state.supplies || []).filter(function (x) { return x.memberId === kidId && x.date === dateStr; })
+      .forEach(function (x) {
+        var id = 'auto-supply-' + x.id;
+        var r = (state.checkRecords || {})[checkKey(dateStr, kidId, id)] || {};
+        out.push({ id: id, title: '준비물 챙기기: ' + x.title, slot: '아침', kind: 'auto',
+                   needParent: false, done: !!r.done, parentOk: !!r.parentOk, auto: true });
+      });
+    occurrencesOn(state.events || [], dateStr).filter(function (e) {
+      return eventHasMember(e, kidId) && e.supply;
+    }).forEach(function (e) {
+      var id = 'auto-event-' + e.id;
+      var r = (state.checkRecords || {})[checkKey(dateStr, kidId, id)] || {};
+      out.push({ id: id, title: '준비물 챙기기: ' + e.supply, slot: '아침', kind: 'auto',
+                 needParent: false, done: !!r.done, parentOk: !!r.parentOk, auto: true });
+    });
+    out.sort(function (a, b) {
+      return (CHECK_SLOTS.indexOf(a.slot) - CHECK_SLOTS.indexOf(b.slot)) ||
+             String(a.title).localeCompare(String(b.title));
+    });
+    return out;
+  }
+  function toggleCheckRecord(state, kidId, dateStr, itemId) {
+    if (!state.checkRecords) state.checkRecords = {};
+    var k = checkKey(dateStr, kidId, itemId);
+    var r = state.checkRecords[k] || { done: false, parentOk: false };
+    r.done = !r.done;
+    if (!r.done) r.parentOk = false;
+    state.checkRecords[k] = r;
+    return r.done;
+  }
+  function confirmCheckRecord(state, kidId, dateStr, itemId) {
+    if (!state.checkRecords) state.checkRecords = {};
+    var k = checkKey(dateStr, kidId, itemId);
+    var r = state.checkRecords[k] || { done: false, parentOk: false };
+    r.parentOk = true;
+    state.checkRecords[k] = r;
+    return r;
+  }
+  // 기록은 자동 삭제하지 않는다. 부모가 수동으로 지울 때만 호출.
+  function deleteCheckRecordsBefore(state, beforeDateStr) {
+    var n = 0;
+    Object.keys(state.checkRecords || {}).forEach(function (k) {
+      if (k.slice(0, 10) < beforeDateStr) { delete state.checkRecords[k]; n++; }
+    });
+    return n;
+  }
+  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent, gcalAutoMembers: gcalAutoMembers, gcalIsExcluded: gcalIsExcluded, gcalIdentityKey: gcalIdentityKey, gcalSyncMerge: gcalSyncMerge, FAMILY_ALL: FAMILY_ALL, CHECK_SLOTS: CHECK_SLOTS, checkKey: checkKey, checkItemOccursOn: checkItemOccursOn, checkItemsForDate: checkItemsForDate, toggleCheckRecord: toggleCheckRecord, confirmCheckRecord: confirmCheckRecord, deleteCheckRecordsBefore: deleteCheckRecordsBefore, isPhotoDataUrl: isPhotoDataUrl, PHOTO_MAX_CHARS: PHOTO_MAX_CHARS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FamilyLogic = api;
 })(typeof window !== 'undefined' ? window : this);
