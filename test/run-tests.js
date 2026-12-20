@@ -222,7 +222,7 @@ ok('v0.7.1 UI: safe-area·flex 한 화면·부모모드 스크롤',()=>{
   assert.ok(h.includes('env(safe-area-inset-top)')); // 상단 상태바 겹침 방지
   assert.ok(h.includes('env(safe-area-inset-bottom)'));
   assert.ok(!h.includes('calc(100dvh - 150px)')&&!h.includes('calc(100dvh - 182px)')); // 하드코딩 높이 제거
-  assert.ok(h.includes('#app{height:100dvh;display:flex;flex-direction:column}')); // v0.9.3 모든 탭 한 화면
+  assert.ok(h.includes('#app{min-height:100dvh;display:flex;flex-direction:column}')); // v0.10.2 기본 한 화면+열면 페이지 스크롤
   assert.ok(h.includes('nav#tabs{position:static;flex:0 0 auto}'));
   assert.ok(!h.includes('body[data-tab="today"].parent-on{height:auto')); // 부모모드도 한 화면
   assert.ok(h.includes('minmax(0,6fr)')); // 좌우 잘림 방지
@@ -403,7 +403,7 @@ ok('v0.9 UI: 작은 하단 메뉴·숨김 토글·자동 동기화·버전',()=>
   assert.ok(h.includes('gcalWhoHtml(g)')); // 미리보기 자동 참여자
   assert.ok(h.includes('memberManual=true')); // 수동 수정 보호 표시
   assert.ok(h.includes('gcalTombstones'));
-  assert.ok(h.includes('v0.10.1')&&h.includes('logic.js?v=101'));
+  assert.ok(h.includes('v0.10.2')&&h.includes('logic.js?v=102'));
   assert.ok(!h.includes('data-gcal-member')); // 전역 참여자 선택 제거
 });
 console.log('\nv0.9.0 포함 총 '+pass+'개 테스트 통과');
@@ -463,7 +463,7 @@ ok('v0.9.1 UI: 토글 같은 자리·세로 중앙·버전',()=>{
   assert.ok(h.includes('flex-direction:column;align-items:center;justify-content:center'));
   // 미리보기에서도 가족 아닌 생일 제외
   assert.ok(h.includes('gcalIsExcluded(g.title)')&&h.includes('가족 아님 · 제외'));
-  assert.ok(h.includes('v0.10.1')&&h.includes('logic.js?v=101'));});
+  assert.ok(h.includes('v0.10.2')&&h.includes('logic.js?v=102'));});
 console.log('\nv0.9.1 포함 총 '+pass+'개 테스트 통과');
 
 /* v0.9.2 실기기 사진 피드백: 얇은 하단 메뉴 / 진한 제목 / 새로고침 제거 / 설정 팝업 */
@@ -485,7 +485,7 @@ ok('v0.9.2 UI: 얇은 메뉴·진한 제목·새로고침 제거·설정 팝업�
   assert.ok(h.includes("e.target.id==='settingsModalBack'"));
   assert.ok(h.includes("$('settingsClose').onclick=closeSettings"));
   assert.ok(h.includes('max-height:92dvh;overflow-y:auto'));
-  assert.ok(h.includes('v0.10.1')&&h.includes('logic.js?v=101'));});
+  assert.ok(h.includes('v0.10.2')&&h.includes('logic.js?v=102'));});
 console.log('\nv0.9.2 포함 총 '+pass+'개 테스트 통과');
 
 /* v0.9.3: 부모 컨트롤 접기 / 모든 탭 한 화면 / 아이 프로필 사진 */
@@ -497,7 +497,7 @@ ok('v0.9.3 사진 dataURL 판정·상한',()=>{
   assert.strictEqual(L.isPhotoDataUrl(''),false);
   assert.strictEqual(L.isPhotoDataUrl(null),false);
   assert.ok(L.PHOTO_MAX_CHARS<=12000); // 시트 셀 제한 대비 상한
-  assert.strictEqual(L.isPhotoDataUrl('data:image/jpeg;base64,'+'A'.repeat(L.PHOTO_MAX_CHARS*2)),false);});
+  assert.strictEqual(L.isPhotoDataUrl('data:image/jpeg;base64,'+'A'.repeat(25000)),false);}); // 옛 사진 상한 초과는 거부
 ok('v0.9.3 사진 state 마이그레이션',()=>{
   const tiny='data:image/jpeg;base64,'+Buffer.from('fakejpeg').toString('base64');
   const s=L.migrateState({members:L.defaultState().members,photos:{kid1:tiny,kid2:'javascript:alert(1)',haeun:123}});
@@ -532,11 +532,11 @@ ok('v0.9.3 UI: 컨트롤 접기·한 화면·사진 등록·버전',()=>{
   assert.ok(h.includes('id="panelToggleBtn"')&&h.includes("localStorage.getItem('fd_panel_collapsed')"));
   assert.ok(h.includes("localStorage.setItem('fd_panel_collapsed'"));
   assert.ok(h.includes('parent-panel collapsed'));
-  assert.ok(h.includes("if(parent&&$('quickBtn'))")); // 접힌 상태에서도 오류 없음
+  assert.ok(h.includes("if($('quickBtn'))")); // 부모 컨트롤은 설정 팝업 안(v0.10.2)
   // 모든 탭 한 화면: 달력 그리드 행 배분, 메시지 좌우 배치, 영역 안 스크롤
-  assert.ok(h.includes('.month-grid{flex:1;min-height:0;grid-template-rows:auto repeat(6,minmax(0,1fr))'));
+  assert.ok(h.includes('L.monthWeeks(y,mo)')); // 현재 달 주 수만큼만 행(v0.10.2)
   assert.ok(h.includes('body[data-tab="msg"] main{display:grid'));
-  assert.ok(h.includes('body[data-tab="today"] .kids-grid{height:100%'));
+  assert.ok(!h.includes('body[data-tab="today"] .kids-grid{height:100%')); // 카드 내부 스크롤 제거(v0.10.2)
   assert.ok(h.includes('class="card cal-card"'));
   // 프로필 사진: 설정에서 등록/삭제, 동그란 표시, 축소 저장
   assert.ok(h.includes('📷 아이 프로필 사진')&&h.includes('data-photo-input'));
@@ -544,7 +544,7 @@ ok('v0.9.3 UI: 컨트롤 접기·한 화면·사진 등록·버전',()=>{
   assert.ok(h.includes('handlePhotoFile')&&h.includes('L.PHOTO_MAX_CHARS'));
   assert.ok(h.includes('avatar-photo')&&h.includes('border-radius:50%'));
   assert.ok(h.includes('id="panelPhoto"')); // 부모 컨트롤에서 바로 열기
-  assert.ok(h.includes('v0.10.1')&&h.includes('logic.js?v=101'));});
+  assert.ok(h.includes('v0.10.2')&&h.includes('logic.js?v=102'));});
 
 /* v0.10.0: 메뉴 개편 / 아이별 체크리스트 */
 ok('v0.10 체크 항목: 고정·요일·오늘만·자동 준비물',()=>{
@@ -580,10 +580,10 @@ ok('v0.10 UI: 메뉴 오늘/일정/체크/메시지·체크 탭·달러 숨김',
   assert.ok(h.includes('data-check-toggle')&&h.includes('data-vac-grade'));
   assert.ok(h.includes("id=\"checkRecordsDel\"")&&h.includes('자동으로 지워지지 않아요'));
   assert.ok(h.includes("$('dollarPill').style.display=parent?'':'none'"));
-  assert.ok(h.includes('v0.10.1')&&h.includes('logic.js?v=101'));});
+  assert.ok(h.includes('v0.10.2')&&h.includes('logic.js?v=102'));});
 
-/* v0.10.1: 기기별 UI (패드 한 화면 / 아이폰 세로·가로) */
-ok('v0.10.1 UI: 패드 높이 조건·폰 규칙·버전',()=>{
+/* v0.10.2: 기기별 UI (패드 한 화면 / 아이폰 세로·가로) */
+ok('v0.10.2 UI: 패드 높이 조건·폰 규칙·버전',()=>{
   const h=fs.readFileSync(__dirname+'/../index.html','utf8');
   // 패드 한 화면 규칙은 높이 700px 이상일 때만 (폰 가로 393~430px 제외)
   const pad=h.split('@media (min-width:1024px) and (min-height:700px) and (orientation:landscape)').length-1;
@@ -600,6 +600,45 @@ ok('v0.10.1 UI: 패드 높이 조건·폰 규칙·버전',()=>{
   assert.ok(h.includes('.check-grid{grid-template-columns:minmax(0,1fr)}'));
   assert.ok(h.includes('.check-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}'));
   assert.ok(h.includes('nav#tabs{position:fixed;padding:2px calc(52px'));
-  assert.ok(h.includes('v0.10.1')&&h.includes('logic.js?v=101'));});
+  assert.ok(h.includes('v0.10.2')&&h.includes('logic.js?v=102'));});
 
-console.log('\nv0.10.1 포함 총 '+pass+'개 테스트 통과');
+/* v0.10.2: 실기기 피드백 6건 */
+ok('v0.10.2 월 달력 주 수: 현재 달만',()=>{
+  assert.deepStrictEqual(L.monthWeeks(2026,11),{weeks:5,cells:35,firstDow:2,daysInMonth:31}); // 2026-12
+  assert.strictEqual(L.monthWeeks(2026,1).weeks,4); // 2026-02 일요일 시작 28일
+  assert.strictEqual(L.monthWeeks(2026,7).weeks,6); // 2026-08 토요일 시작 31일
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(!h.includes('for(var i=0;i<42;i++)'));});
+ok('v0.10.2 주 보기 가로 행·부모 컨트롤 설정 팝업',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('class="week-events"')&&h.includes('.week-day{border:2px'));
+  assert.ok(!h.includes('.week-grid{grid-template-columns:repeat(7'));
+  const settings=h.slice(h.indexOf('function settingsHtml()'),h.indexOf('function bindSettings()'));
+  assert.ok(settings.includes('parentPanelHtml()')); // 부모 컨트롤이 설정 팝업 안
+  const today=h.slice(h.indexOf('function vToday()'),h.indexOf('function shopIcon()'));
+  assert.ok(!today.includes('parentPanelHtml()')); // 오늘 탭 기본 화면에 없음
+  assert.ok(h.includes("ans.classList.remove('show')")); // 묻기 토글 접기
+  assert.ok(h.includes('body{height:auto;overflow-y:auto}'));}); // 열면 페이지 스크롤
+ok('v0.10.2 체크 상태 순환·스케줄 자동·방학 판정',()=>{
+  const st=L.defaultState();
+  assert.strictEqual(L.cycleCheckRecord(st,'kid1','2026-12-20','a'),'done');
+  assert.strictEqual(L.cycleCheckRecord(st,'kid1','2026-12-20','a'),'none');
+  assert.strictEqual(L.cycleCheckRecord(st,'kid1','2026-12-20','a'),'etc');
+  assert.strictEqual(L.cycleCheckRecord(st,'kid1','2026-12-20','a'),'');
+  st.events=[{id:'e1',memberIds:['kid1'],date:'2026-12-21',time:'18:30',title:'배드민턴',supply:'라켓',repeat:'none',exceptions:[]}];
+  const items=L.checkItemsForDate(st,'kid1','2026-12-21');
+  assert.strictEqual(items.length,1);
+  assert.ok(items[0].title.includes('배드민턴')&&items[0].title.includes('라켓')&&items[0].slot==='저녁');
+  assert.strictEqual(L.isVacationDay({kid1:{start:'2027-01-11',end:'2027-02-28'}},'kid1','2026-12-20'),false);
+  assert.strictEqual(L.isVacationDay({kid1:{start:'2027-01-11',end:'2027-02-28'}},'kid1','2027-01-15'),true);
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('학기모드')&&h.includes('방학모드')&&h.includes('data-kid-check-add'));
+  assert.ok(h.includes('details class="fold parent-tools"'));}); // 부모 도구 접힘
+ok('v0.10.2 저장 방어: 재시도·오류 구분·사진 축소',()=>{
+  assert.strictEqual(L.PHOTO_MAX_CHARS,7000);
+  assert.ok(L.isPhotoDataUrl('data:image/jpeg;base64,'+'A'.repeat(11000))); // 옛 사진 불러오기 허용
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('netErrText')&&h.includes('네트워크 연결이 잠깐 끊겼어요'));
+  assert.ok(h.includes('shrinkOversizePhotos')&&h.includes('saveBusy'));
+  assert.ok(h.includes("apiPost({action:'save',familyCode:familyCode,baseVersion:version,state:state},2)"));});
+console.log('\nv0.10.2 포함 총 '+pass+'개 테스트 통과');
