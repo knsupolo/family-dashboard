@@ -403,7 +403,7 @@ ok('v0.9 UI: 작은 하단 메뉴·숨김 토글·자동 동기화·버전',()=>
   assert.ok(h.includes('gcalWhoHtml(g)')); // 미리보기 자동 참여자
   assert.ok(h.includes('memberManual=true')); // 수동 수정 보호 표시
   assert.ok(h.includes('gcalTombstones'));
-  assert.ok(h.includes('logic.js?v=108'));
+  assert.ok(h.includes('logic.js?v=109'));
   assert.ok(!h.includes('data-gcal-member')); // 전역 참여자 선택 제거
 });
 console.log('\nv0.9.0 포함 총 '+pass+'개 테스트 통과');
@@ -463,7 +463,7 @@ ok('v0.9.1 UI: 토글 같은 자리·세로 중앙·버전',()=>{
   assert.ok(h.includes('flex-direction:column;align-items:center;justify-content:center'));
   // 미리보기에서도 가족 아닌 생일 제외
   assert.ok(h.includes('gcalIsExcluded(g.title)')&&h.includes('가족 아님 · 제외'));
-  assert.ok(h.includes('logic.js?v=108'));});
+  assert.ok(h.includes('logic.js?v=109'));});
 console.log('\nv0.9.1 포함 총 '+pass+'개 테스트 통과');
 
 /* v0.9.2 실기기 사진 피드백: 얇은 하단 메뉴 / 진한 제목 / 새로고침 제거 / 설정 팝업 */
@@ -485,7 +485,7 @@ ok('v0.9.2 UI: 얇은 메뉴·진한 제목·새로고침 제거·설정 팝업�
   assert.ok(h.includes("e.target.id==='settingsModalBack'"));
   assert.ok(h.includes("$('settingsClose').onclick=closeSettings"));
   assert.ok(h.includes('max-height:92dvh;overflow-y:auto'));
-  assert.ok(h.includes('logic.js?v=108'));});
+  assert.ok(h.includes('logic.js?v=109'));});
 console.log('\nv0.9.2 포함 총 '+pass+'개 테스트 통과');
 
 /* v0.9.3: 부모 컨트롤 접기 / 모든 탭 한 화면 / 아이 프로필 사진 */
@@ -542,7 +542,7 @@ ok('v0.9.3 UI: 컨트롤 접기·한 화면·사진 등록·버전',()=>{
   assert.ok(h.includes('handlePhotoFile')&&h.includes('L.PHOTO_MAX_CHARS'));
   assert.ok(h.includes('avatar-photo')&&h.includes('border-radius:50%'));
   assert.ok(!h.includes('id="panelPhoto"')); // 사진 변경은 카드 아이콘에서만(v0.10.5)
-  assert.ok(h.includes('logic.js?v=108'));});
+  assert.ok(h.includes('logic.js?v=109'));});
 
 /* v0.10.0: 메뉴 개편 / 아이별 체크리스트 */
 ok('v0.10 체크 항목: 고정·요일·오늘만·자동 준비물',()=>{
@@ -578,7 +578,7 @@ ok('v0.10 UI: 메뉴 오늘/일정/체크/메시지·체크 탭·달러 숨김',
   assert.ok(h.includes('data-check-toggle')&&h.includes('data-vac-grade'));
   assert.ok(h.includes("id=\"checkRecordsDel\"")&&h.includes('자동으로 지워지지 않아요'));
   assert.ok(h.includes("$('dollarPill').style.display=parent?'':'none'"));
-  assert.ok(h.includes('logic.js?v=108'));});
+  assert.ok(h.includes('logic.js?v=109'));});
 
 /* v0.10.2: 기기별 UI (패드 한 화면 / 아이폰 세로·가로) */
 ok('v0.10.2 UI: 패드 높이 조건·폰 규칙·버전',()=>{
@@ -598,7 +598,7 @@ ok('v0.10.2 UI: 패드 높이 조건·폰 규칙·버전',()=>{
   assert.ok(h.includes('.check-grid{grid-template-columns:minmax(0,1fr)}'));
   assert.ok(h.includes('.check-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}'));
   assert.ok(h.includes('nav#tabs{position:fixed;padding:2px calc(52px'));
-  assert.ok(h.includes('logic.js?v=108'));});
+  assert.ok(h.includes('logic.js?v=109'));});
 
 /* v0.10.2: 실기기 피드백 6건 */
 ok('v0.10.2 월 달력 주 수: 현재 달만',()=>{
@@ -702,7 +702,7 @@ ok('v0.10.4 아이별 타이머 3개 동시·독립·사이렌 3분 자동 멈�
   assert.ok(h.includes('if(!timerUI.open)openTimer()')); // 닫아둬도 끝나면 다시 열림
   assert.ok(h.includes('grid-template-columns:repeat(3,minmax(0,1fr))')); // 패드 가로 3개 나란히
   assert.ok(h.includes('.timer-grid{grid-template-columns:minmax(0,1fr)}')); // 폰 세로 나열
-  assert.ok(h.includes('· v0.10.8'));});
+  assert.ok(h.includes('· v0.10.9'));});
 
 ok('v0.10.5 프로필 아이콘 변경·설정 영역 삭제·PIN 요구',()=>{
   const h=fs.readFileSync(__dirname+'/../index.html','utf8');
@@ -761,7 +761,7 @@ ok('v0.10.7 타이머 제로·리셋 초기화 0:00',()=>{
   assert.ok(h.includes("t.presetId='zero';t.total=0;t.remaining=0")); // 리셋·사이렌 끄기 후 0:00
   assert.ok(h.includes('제로예요. 시간을 먼저 골라줘')); // 0:00에서 시작 방지
   assert.ok(h.includes('초기화 기준이라 고정이에요')); // 항목 설정에서 제로 보호
-  assert.ok(h.includes('· v0.10.8')&&h.includes('logic.js?v=108'));});
+  assert.ok(h.includes('· v0.10.9')&&h.includes('logic.js?v=109'));});
 
 
 
@@ -789,5 +789,8 @@ ok('v0.10.8 기본 체크 항목·30분·순서·없음/완료·내일 넣기빼
   assert.ok(h.includes('data-check-timer')&&h.includes('⏱ '));
   assert.ok(h.includes('html,body{height:100dvh;overflow:hidden}')); // 패드 페이지 스크롤 차단·하단바 고정
   assert.ok(h.includes('body[data-tab="schedule"] main{display:flex;flex-direction:column}'));
-  assert.ok(h.includes('· v0.10.8')&&h.includes('logic.js?v=108'));});
-console.log('\nv0.10.8 포함 총 '+pass+'개 테스트 통과');
+  assert.ok(h.includes('· v0.10.9')&&h.includes('logic.js?v=109'));});
+ok('v0.10.9 인라인 스크립트 문법 오류 없음(하얀 화면 방지)',()=>{
+  const html=require('fs').readFileSync(__dirname+'/../index.html','utf8');const m=html.match(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/);
+  assert.ok(m); new Function(m[1]);});
+console.log('\nv0.10.9 포함 총 '+pass+'개 테스트 통과');
