@@ -770,7 +770,7 @@ button.avatar-btn::after{content:'📷';position:absolute;right:-4px;bottom:-4px
 <div id="modalRoot"></div>
 <div id="timerRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
-<script src="logic.js?v=105"></script>
+<script src="logic.js?v=107"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -1150,7 +1150,7 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.6';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.7';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
@@ -2388,6 +2388,8 @@ var timerEditOpen=false;
 function timerPresetEditHtml(){
   if(!timerEditOpen)return '';
   var rows=timerPresets().map(function(p){
+    if(p.id==='zero')return '<div class="tpe-row"><span style="font-weight:900">0️⃣ 제로 0:00</span>'
+      +'<span class="kid-meta">초기화 기준이라 고정이에요</span></div>';
     return '<div class="tpe-row" data-tpe-row="'+p.id+'">'
       +'<input class="tpe-icon" value="'+esc(p.icon)+'" aria-label="아이콘">'
       +'<input class="tpe-label" value="'+esc(p.label)+'" aria-label="항목 이름">'
@@ -2438,8 +2440,7 @@ function timerAllStart(){
   timerKids.forEach(function(id){
     var t=timers[id];
     if(t.finished)dismissFinished(t);
-    if(!t.running){
-      if(t.remaining<=0)t.remaining=t.total;
+    if(!t.running&&t.remaining>0){
       t.endAt=Date.now()+t.remaining*1000;t.lastWhole=Math.ceil(t.remaining);
       t.running=true;t.paused=false;t.statusMsg='';
     }
@@ -2472,7 +2473,7 @@ function openTimer(){
     +timerPresetEditHtml()
     +'<div class="timer-grid">'+timerKids.map(timerCardHtml).join('')+'</div>'
     +timerInfoBarHtml()
-    +'<p class="timer-hint">셋이 동시에 각자 돌릴 수 있어요. 끝나면 누구 타이머인지 알려주고 사이렌은 3분 뒤 자동으로 멈춰요. '
+    +'<p class="timer-hint">셋이 동시에 각자 돌릴 수 있어요. 리셋하면 제로(0:00)로 돌아가요. 끝나면 누구 타이머인지 알려주고 사이렌은 3분 뒤 자동으로 멈춰요. '
     +'닫아도 타이머는 계속 가요. 10분·5분·1분 전에는 음성으로 알려줘요.</p></div>';
   document.querySelectorAll('[data-timer-preset]').forEach(function(b){
     b.onclick=function(){var p=b.dataset.timerPreset.split(':');setTimerPreset(p[0],p[1])};
@@ -2515,8 +2516,8 @@ function clearTimerSiren(t){
 }
 function dismissFinished(t){
   clearTimerSiren(t);
-  t.finished=false;t.remaining=t.total;t.alerted={};
-  t.lastWhole=Math.ceil(t.total);t.statusMsg='';
+  t.finished=false;t.presetId='zero';t.total=0;t.remaining=0;t.alerted={};
+  t.lastWhole=0;t.statusMsg='';
   if(!anyTimerActive())releaseTimerWakeLock();
 }
 function setTimerPreset(id,presetId){
@@ -2553,8 +2554,8 @@ function timerStartPause(id){
     t.running=false;t.paused=true;t.statusMsg='';
     syncTimerInterval();updateTimerUI();return;
   }
+  if(t.remaining<=0){t.statusMsg='0️⃣ 제로예요. 시간을 먼저 골라줘!';updateTimerUI();return}
   ensureAudio(true);primeTimerVoice();
-  if(t.remaining<=0)t.remaining=t.total;
   t.endAt=Date.now()+t.remaining*1000;
   t.lastWhole=Math.ceil(t.remaining);
   t.running=true;t.paused=false;t.statusMsg='';
@@ -2564,9 +2565,11 @@ function timerStartPause(id){
 function resetTimer(id){
   var t=timers[id];if(!t)return;
   clearTimerSiren(t);
+  /* v0.10.7: 초기화는 제로(0:00) */
+  t.presetId='zero';t.total=0;t.remaining=0;
   t.running=false;t.paused=false;t.finished=false;
-  t.remaining=t.total;t.alerted={};
-  t.lastWhole=Math.ceil(t.total);t.statusMsg='';
+  t.alerted={};
+  t.lastWhole=0;t.statusMsg='';
   syncTimerInterval();
   if(!anyTimerActive())releaseTimerWakeLock();
   updateTimerUI();
@@ -2701,7 +2704,8 @@ function updateTimerUI(){
     $('timerBar-'+id).style.width=(t.total>0
       ?Math.max(0,Math.min(100,t.remaining/t.total*100)):0)+'%';
     $('timerStatus-'+id).textContent=t.statusMsg
-      ||(p.icon+' '+p.label+' '+L.formatTimerLabel(t.total)
+      ||(t.total<=0?'0️⃣ 제로 · 시간을 골라줘'
+        :p.icon+' '+p.label+' '+L.formatTimerLabel(t.total)
         +(t.running?' · 가는 중':t.paused?' · 일시정지':' · 시작을 눌러줘'));
     var start=$('timerStart-'+id);
     start.textContent=t.finished?'🔕 사이렌 끄기'

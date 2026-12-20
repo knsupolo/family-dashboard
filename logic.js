@@ -621,6 +621,7 @@
   function stateChars(state) { try { return JSON.stringify(state).length; } catch (e) { return 0; } }
   // v0.10.3 공용 타이머: 아이 셋 공용 프리셋(특정 아이 이름·훈련 표현 없음)
   var TIMER_PRESETS = [
+    { id: 'zero', label: '제로', icon: '0️⃣', seconds: 0 }, // v0.10.7 초기화는 제로(0:00)
     { id: 'study', label: '공부', icon: '📚', seconds: 30 * 60 },
     { id: 'homework', label: '숙제', icon: '✏️', seconds: 20 * 60 },
     { id: 'clean', label: '정리', icon: '🧹', seconds: 10 * 60 },
@@ -650,7 +651,11 @@
         icon: String(p.icon || '⏱️').trim().slice(0, 4) || '⏱️',
         seconds: clampTimerSeconds(p.seconds) });
     });
-    return out.length ? out.slice(0, 12) : defaultTimerPresets();
+    if (!out.length) return defaultTimerPresets();
+    // v0.10.7: 제로(0:00)는 항상 맨 앞에 고정, 지우거나 시간을 바꿀 수 없다
+    out = out.filter(function (p) { return p.id !== 'zero'; }).slice(0, 11);
+    out.unshift({ id: 'zero', label: '제로', icon: '0️⃣', seconds: 0 });
+    return out;
   }
   function timerPresetsOf(state) {
     return sanitizeTimerPresets(state && state.timerPresets);
@@ -661,6 +666,7 @@
     var found = null;
     state.timerPresets.forEach(function (p) {
       if (p.id !== id) return;
+      if (id === 'zero') { found = p; return; } // 제로는 고정
       if (changes.label !== undefined && String(changes.label).trim())
         p.label = String(changes.label).trim().slice(0, 12);
       if (changes.icon !== undefined && String(changes.icon).trim())
@@ -686,13 +692,15 @@
   function removeTimerPreset(state, id) {
     if (!state) return false;
     state.timerPresets = sanitizeTimerPresets(state.timerPresets);
-    if (state.timerPresets.length <= 1) return false; // 최소 1개는 남긴다
+    if (id === 'zero') return false; // 제로는 지울 수 없다
+    if (state.timerPresets.length <= 2) return false; // 제로+최소 1개는 남긴다
     var before = state.timerPresets.length;
     state.timerPresets = state.timerPresets.filter(function (p) { return p.id !== id; });
     return state.timerPresets.length < before;
   }
   function clampTimerSeconds(sec) {
     sec = Math.round(Number(sec) || 0);
+    if (sec <= 0) return 0; // 제로(0:00) 허용
     return Math.max(30, Math.min(180 * 60, sec));
   }
   function formatTimer(sec) {
