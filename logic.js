@@ -26,7 +26,8 @@
       ],
       savings: [],
       photos: {}, // kidId -> 작은 dataURL 프로필 사진 (v0.9.3, 모든 기기 공유)
-      checkItems: [], // v0.10 아이별 체크 항목 {id,kidId,title,kind,repeat,days,slot,date,needParent}
+      checkItems: defaultCheckItems(), // v0.10.8 기본 매일 항목 포함 {id,kidId,title,kind,repeat,days,slot,date,needParent,minutes,order}
+      checkDefaultsSeeded: true,
       checkRecords: {}, // '날짜|kidId|itemId' -> {done,parentOk} 자동 삭제 없음, 수동 삭제만
       timerPresets: defaultTimerPresets(), // v0.10.5 타이머 항목(부모 설정, 서버 저장·전 기기 공유)
       settings: { parentPinHash: { dad: '', mom: '' } }
@@ -174,6 +175,7 @@
     if (!s.settings.parentPinHash) s.settings.parentPinHash = { dad: '', mom: '' };
     if (!Array.isArray(s.gcalTombstones)) s.gcalTombstones = [];
     if (!Array.isArray(s.checkItems)) s.checkItems = [];
+    seedDefaultCheckItems(s); // v0.10.8 한 번만 기본 항목 심기
     if (!s.checkRecords || typeof s.checkRecords !== 'object' || Array.isArray(s.checkRecords)) s.checkRecords = {};
     if (!s.photos || typeof s.photos !== 'object' || Array.isArray(s.photos)) s.photos = {};
     s.timerPresets = sanitizeTimerPresets(s.timerPresets); // v0.10.5 옛 state는 기본 항목으로
@@ -524,6 +526,10 @@
   /* ---------- v0.10 아이별 체크리스트 ---------- */
   var CHECK_SLOTS = ['아침', '하교 후', '저녁'];
   function checkKey(dateStr, kidId, itemId) { return dateStr + '|' + kidId + '|' + itemId; }
+  function prevDateStr(dateStr) {
+    var d = new Date(dateStr + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10);
+  }
   function checkItemOccursOn(item, dateStr) {
     if (!item) return false;
     if (item.kind === 'today') return item.date === dateStr;
@@ -541,7 +547,11 @@
       var r = (state.checkRecords || {})[checkKey(dateStr, kidId, it.id)] || {};
       return { id: it.id, title: it.title, slot: it.slot || '저녁', kind: it.kind || 'fixed',
                needParent: !!it.needParent, done: !!r.done, status: r.status || (r.done ? 'done' : ''),
-               parentOk: !!r.parentOk, auto: false, byKid: !!it.byKid };
+               parentOk: !!r.parentOk, auto: false, byKid: !!it.byKid,
+               minutes: it.minutes || 30, order: (typeof it.order === 'number' ? it.order : 999),
+               carry: r.carry || '', carryFrom: it.carryFrom || '',
+               missedYesterday: !!(((state.checkRecords || {})[checkKey(prevDateStr(dateStr), kidId, it.id)] || {}).carry === 'in' &&
+                 !(((state.checkRecords || {})[checkKey(prevDateStr(dateStr), kidId, it.id)] || {}).status)) };
     });
     (state.supplies || []).filter(function (x) { return x.memberId === kidId && x.date === dateStr; })
       .forEach(function (x) {
@@ -563,6 +573,7 @@
     });
     out.sort(function (a, b) {
       return (CHECK_SLOTS.indexOf(a.slot) - CHECK_SLOTS.indexOf(b.slot)) ||
+             ((typeof a.order === 'number' ? a.order : 999) - (typeof b.order === 'number' ? b.order : 999)) ||
              String(a.title).localeCompare(String(b.title));
     });
     return out;
@@ -591,6 +602,80 @@
       if (k.slice(0, 10) < beforeDateStr) { delete state.checkRecords[k]; n++; }
     });
     return n;
+  }
+
+
+  // v0.10.8 매일 기본 체크 항목: 공통 학교숙제·학원 숙제·독서 + 하민 과외 숙제 + 하준 듀오링고, 각 30분
+  function defaultCheckItems() {
+    var common = [['school', '학교숙제'], ['academy', '각 학원 숙제'], ['read', '독서']];
+    var extra = { kid1: [['eng-tutor', '영어과외 숙제'], ['math-tutor', '수학과외 숙제']],
+                  kid2: [['duolingo', '듀오링고']], haeun: [] };
+    var out = [];
+    ['kid1', 'kid2', 'haeun'].forEach(function (kid) {
+      common.concat(extra[kid]).forEach(function (p, i) {
+        out.push({ id: 'def-' + kid + '-' + p[0], kidId: kid, title: p[1], kind: 'fixed',
+                   repeat: 'daily', days: [], slot: '하교 후', date: '', needParent: false,
+                   minutes: 30, order: i });
+      });
+    });
+    return out;
+  }
+  function seedDefaultCheckItems(state) {
+    if (state.checkDefaultsSeeded) return 0;
+    if (!Array.isArray(state.checkItems)) state.checkItems = [];
+    var have = {};
+    state.checkItems.forEach(function (it) { have[it.id] = true; });
+    var n = 0;
+    defaultCheckItems().forEach(function (it) {
+      if (!have[it.id]) { state.checkItems.push(it); n++; }
+    });
+    state.checkDefaultsSeeded = true;
+    return n;
+  }
+  // 순서 이동: 같은 아이 항목끼리 order 교환
+  function moveCheckItem(state, kidId, itemId, dir) {
+    var list = (state.checkItems || []).filter(function (it) { return it.kidId === kidId; });
+    list.forEach(function (it, i) { if (typeof it.order !== 'number') it.order = 100 + i; });
+    list.sort(function (a, b) { return a.order - b.order; });
+    var idx = -1;
+    list.forEach(function (it, i) { if (it.id === itemId) idx = i; });
+    var j = idx + (dir < 0 ? -1 : 1);
+    if (idx < 0 || j < 0 || j >= list.length) return false;
+    var tmp = list[idx].order; list[idx].order = list[j].order; list[j].order = tmp;
+    return true;
+  }
+  function setCheckStatus(state, kidId, dateStr, itemId, status) {
+    if (!state.checkRecords) state.checkRecords = {};
+    var k = checkKey(dateStr, kidId, itemId);
+    var r = state.checkRecords[k] || { done: false, parentOk: false, status: '' };
+    r.status = status; r.done = status === 'done';
+    if (!r.done) r.parentOk = false;
+    state.checkRecords[k] = r;
+    return r;
+  }
+  // 어제(기준일 전날) 없음·완료 표시 없이 안 한 고정 항목
+  function missedCheckItems(state, kidId, dateStr) {
+    return checkItemsForDate(state, kidId, dateStr).filter(function (it) {
+      return !it.auto && it.kind !== 'vac' && !it.status;
+    });
+  }
+  // 안 한 항목을 내일(대상일) 할 일에 넣기/빼기. 넣으면 오늘만 항목으로 복사, 빼면 복사본 제거+결정 기록.
+  function carryCheckItem(state, kidId, fromDate, toDate, itemId, put) {
+    if (!state.checkRecords) state.checkRecords = {};
+    var src = (state.checkItems || []).filter(function (it) { return it.id === itemId; })[0];
+    var copyId = 'carry-' + toDate + '-' + itemId;
+    state.checkItems = (state.checkItems || []).filter(function (it) { return it.id !== copyId; });
+    var k = checkKey(fromDate, kidId, itemId);
+    var r = state.checkRecords[k] || { done: false, parentOk: false, status: '' };
+    r.carry = put ? 'in' : 'out';
+    state.checkRecords[k] = r;
+    if (put && src && src.kind === 'today') { // 매일 항목은 내일도 나오므로 복사 대신 어제 못함 표시만
+      state.checkItems.push({ id: copyId, kidId: kidId, title: src.title, kind: 'today',
+        repeat: 'daily', days: [], slot: src.slot || '하교 후', date: toDate,
+        needParent: !!src.needParent, minutes: src.minutes || 30,
+        order: (typeof src.order === 'number' ? src.order : 50), carryFrom: fromDate });
+    }
+    return r.carry;
   }
 
   // v0.10.2 체크 상태 순환: 미체크 -> 완료 -> 없음 -> 기타 -> 미체크
@@ -727,7 +812,7 @@
     if (wholeSec < 1 || wholeSec > 10) return 0;
     return Math.round((0.08 + (10 - wholeSec) * 0.028) * 1000) / 1000;
   }
-  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent, gcalAutoMembers: gcalAutoMembers, gcalIsExcluded: gcalIsExcluded, gcalIdentityKey: gcalIdentityKey, gcalSyncMerge: gcalSyncMerge, FAMILY_ALL: FAMILY_ALL, CHECK_SLOTS: CHECK_SLOTS, checkKey: checkKey, checkItemOccursOn: checkItemOccursOn, checkItemsForDate: checkItemsForDate, toggleCheckRecord: toggleCheckRecord, confirmCheckRecord: confirmCheckRecord, deleteCheckRecordsBefore: deleteCheckRecordsBefore, isPhotoDataUrl: isPhotoDataUrl, PHOTO_MAX_CHARS: PHOTO_MAX_CHARS, CHECK_STATUSES: CHECK_STATUSES, cycleCheckRecord: cycleCheckRecord, monthWeeks: monthWeeks, isVacationDay: isVacationDay, stateChars: stateChars, TIMER_PRESETS: TIMER_PRESETS, TIMER_ALERTS: TIMER_ALERTS, clampTimerSeconds: clampTimerSeconds, formatTimer: formatTimer, formatTimerLabel: formatTimerLabel, timerAlertsDue: timerAlertsDue, timerTickVolume: timerTickVolume, defaultTimerPresets: defaultTimerPresets, sanitizeTimerPresets: sanitizeTimerPresets, timerPresetsOf: timerPresetsOf, updateTimerPreset: updateTimerPreset, addTimerPreset: addTimerPreset, removeTimerPreset: removeTimerPreset };
+  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent, gcalAutoMembers: gcalAutoMembers, gcalIsExcluded: gcalIsExcluded, gcalIdentityKey: gcalIdentityKey, gcalSyncMerge: gcalSyncMerge, FAMILY_ALL: FAMILY_ALL, CHECK_SLOTS: CHECK_SLOTS, checkKey: checkKey, checkItemOccursOn: checkItemOccursOn, checkItemsForDate: checkItemsForDate, toggleCheckRecord: toggleCheckRecord, confirmCheckRecord: confirmCheckRecord, deleteCheckRecordsBefore: deleteCheckRecordsBefore, isPhotoDataUrl: isPhotoDataUrl, PHOTO_MAX_CHARS: PHOTO_MAX_CHARS, CHECK_STATUSES: CHECK_STATUSES, cycleCheckRecord: cycleCheckRecord, defaultCheckItems: defaultCheckItems, seedDefaultCheckItems: seedDefaultCheckItems, moveCheckItem: moveCheckItem, setCheckStatus: setCheckStatus, missedCheckItems: missedCheckItems, carryCheckItem: carryCheckItem, monthWeeks: monthWeeks, isVacationDay: isVacationDay, stateChars: stateChars, TIMER_PRESETS: TIMER_PRESETS, TIMER_ALERTS: TIMER_ALERTS, clampTimerSeconds: clampTimerSeconds, formatTimer: formatTimer, formatTimerLabel: formatTimerLabel, timerAlertsDue: timerAlertsDue, timerTickVolume: timerTickVolume, defaultTimerPresets: defaultTimerPresets, sanitizeTimerPresets: sanitizeTimerPresets, timerPresetsOf: timerPresetsOf, updateTimerPreset: updateTimerPreset, addTimerPreset: addTimerPreset, removeTimerPreset: removeTimerPreset };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FamilyLogic = api;
 })(typeof window !== 'undefined' ? window : this);

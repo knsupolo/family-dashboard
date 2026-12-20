@@ -735,6 +735,47 @@ button.avatar-btn::after{content:'📷';position:absolute;right:-4px;bottom:-4px
 .tpe-row .tpe-save{background:var(--green)}.tpe-row .tpe-del{background:#afafaf}
 .tpe-row .tpe-add{background:var(--blue)}
 @media (max-width:767px){.timer-info-bar{font-size:15px}.timer-all button{flex:1;padding:11px 6px}}
+
+/* ---------- v0.10.8 세로 축소·하단바 고정·달력 한 화면·기본 체크 ---------- */
+.check-actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.check-actions button{border:2px solid var(--line);border-bottom-width:4px;background:#fff;border-radius:12px;
+  padding:7px 10px;font-size:15px;color:var(--ink)}
+.check-actions button.on-done{background:#d7ffb8;border-color:var(--green);color:var(--green-d)}
+.check-actions button.on-none{background:#eef2e6;color:#7a8a6d}
+.check-actions button.min-chip{background:#ddf4ff;border-color:#84d8ff;color:var(--blue-d)}
+.check-actions button.carry-on{background:#fff3d6;border-color:var(--yellow);color:var(--yellow-d)}
+.check-row{flex-wrap:wrap}
+.check-row .qtitle{flex:1 1 120px}
+.missed-box{background:#fff8e6;border:2px dashed var(--yellow);border-radius:16px;padding:8px 10px;margin:8px 0}
+.missed-box h4{margin:0 0 4px;font-size:16px;color:var(--yellow-d)}
+@media (min-width:1024px) and (min-height:700px) and (orientation:landscape){
+  html,body{height:100dvh;overflow:hidden}
+  #app{height:100dvh;min-height:0;display:flex;flex-direction:column}
+  header{padding:calc(6px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 6px calc(14px + env(safe-area-inset-left))}
+  .logo h1{font-size:22px}.logo .mascot{font-size:28px}.sub{font-size:13px}
+  .pill{padding:4px 10px;font-size:15px}
+  button.parent{padding:8px 14px;font-size:15px}
+  main{flex:1 1 auto;min-height:0;overflow:hidden;padding:8px calc(14px + env(safe-area-inset-right)) 6px calc(14px + env(safe-area-inset-left))}
+  nav#tabs{position:static;flex:0 0 auto}
+  .notice{flex:0 0 auto;padding:6px 12px;margin:0 0 8px;font-size:16px}
+  body[data-tab="schedule"] main{display:flex;flex-direction:column}
+  .cal-card{flex:1 1 auto;min-height:0;overflow:hidden;padding:10px 14px}
+  .cal-card h2{font-size:21px}
+  .cal-toggle{margin:2px 0 6px}.cal-toggle button{padding:6px;font-size:16px}
+  .cal-nav{margin-bottom:6px}.cal-nav h3{font-size:20px}
+  .month-grid{gap:5px;min-height:0}
+  .month-cell{min-height:0;padding:4px 6px;overflow:hidden}
+  .month-cell .dnum{font-size:15px}
+  .chip{font-size:11px;padding:1px 5px;margin-top:2px}
+  .cal-hint{margin:5px 0 0;font-size:14px}
+  body[data-tab="check"] .check-grid{flex:1 1 auto;min-height:0;align-items:stretch}
+  body[data-tab="check"] .check-grid>.card{overflow-y:auto;min-height:0}
+  .check-row{padding:6px 4px;gap:8px}
+  .check-row .check{width:48px;height:48px;flex-basis:48px;font-size:26px}
+  .check-row .qtitle{font-size:19px}
+  .card{padding:14px}
+  body[data-tab="today"] main,body[data-tab="msg"] main{overflow:hidden}
+}
 </style></head><body>
 <div id="gate" hidden>
   <div class="gate-card">
@@ -770,7 +811,7 @@ button.avatar-btn::after{content:'📷';position:absolute;right:-4px;bottom:-4px
 <div id="modalRoot"></div>
 <div id="timerRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
-<script src="logic.js?v=107"></script>
+<script src="logic.js?v=108"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -1150,7 +1191,7 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.7';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.8';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
@@ -2066,10 +2107,23 @@ function checkRowHtml(k,it){
   var st=it.status||(it.done?'done':'');
   var mark=st==='done'?'✓':st==='none'?'없음':st==='etc'?'기타':'';
   var badge=st==='none'?' <span class="badge">없음</span>':st==='etc'?' <span class="badge">기타</span>':'';
+  if(it.missedYesterday)badge+=' <span class="badge red">어제 못함</span>';
+  var acts='';
+  if(it.kind!=='vac'&&it.kind!=='quest'){
+    acts='<span class="check-actions">'
+      +'<button class="min-chip" data-check-timer="'+k.id+':'+(it.minutes||30)+'" aria-label="타이머 30분">⏱ '+(it.minutes||30)+'분</button>'
+      +'<button class="'+(st==='done'?'on-done':'')+'" data-check-status="'+k.id+':'+esc(it.id)+':done">완료</button>'
+      +'<button class="'+(st==='none'?'on-none':'')+'" data-check-status="'+k.id+':'+esc(it.id)+':none">없음</button>'
+      +(!it.auto?'<button data-check-move="'+k.id+':'+esc(it.id)+':-1" aria-label="위로">▲</button>'
+      +'<button data-check-move="'+k.id+':'+esc(it.id)+':1" aria-label="아래로">▼</button>':'')
+      +(!st?'<button class="'+(it.carry==='in'?'carry-on':'')+'" data-check-carry="'+k.id+':'+esc(it.id)+':in">내일 넣기</button>'
+      +'<button class="'+(it.carry==='out'?'carry-on':'')+'" data-check-carry="'+k.id+':'+esc(it.id)+':out">내일 빼기</button>':'')
+      +'</span>';
+  }
   return '<div class="check-row'+(it.done?' done':'')+(st?' st-'+st:'')+'">'
     +'<button class="check'+(st&&st!=='done'?' st-'+st:'')+'" data-check-toggle="'+k.id+':'+esc(it.id)+'" aria-label="완료·없음·기타 순으로 체크">'+mark+'</button>'
     +'<span class="qtitle">'+esc(it.title)+badge+(wait?' <span class="badge">부모 확인 대기</span>':'')+(it.parentOk?' <span class="badge green">확인됨</span>':'')+'</span>'
-    +confirm+del+'</div>';
+    +acts+confirm+del+'</div>';
 }
 function vCheck(){
   var today=todayStr(0);
@@ -2115,8 +2169,13 @@ function vCheck(){
       +'<button class="act" data-kid-check-add="'+k.id+'">추가</button></div></details>';
     var modeBadge='<p style="margin:0 0 4px"><span class="mode-badge '+(vacMode?'vac':'term')+'">'
       +(vacMode?'🏖️ 방학모드':'🏫 학기모드')+'</span></p>';
-    return '<div class="card" style="border-top:8px solid '+colorOf(k.id)+'">'+kidCardHead(k)+modeBadge
-      +progressBar(done,items.length,colorOf(k.id))+body+kidAdd+parentTools+'</div>';
+    var missed=L.missedCheckItems(state,k.id,todayStr(-1)).filter(function(m){return !m.carry});
+    var missedHtml=missed.length?'<div class="missed-box"><h4>📌 어제 안 한 것 — 오늘 할 일에 넣을까?</h4>'
+      +missed.map(function(m){return '<div class="check-row"><span class="qtitle">'+esc(m.title)+'</span>'
+        +'<span class="check-actions"><button data-missed-carry="'+k.id+':'+esc(m.id)+':in">오늘 넣기</button>'
+        +'<button data-missed-carry="'+k.id+':'+esc(m.id)+':out">빼기</button></span></div>'}).join('')+'</div>':'';
+    return '<div class="card" style="border-top:8px solid '+colorOf(k.id)+'">"+kidCardHead(k)+modeBadge
+      +progressBar(done,items.length,colorOf(k.id))+missedHtml+body+kidAdd+parentTools+'</div>';
   }).join('')+'</div>';
   if(parent)html+='<div class="card"><h2>🗂️ 체크 기록</h2><p class="kid-meta">기록은 자동으로 지워지지 않아요. 필요할 때만 직접 지워요.</p>'
     +'<p><button class="ghost" id="checkRecordsDel">오늘 전 기록 지우기</button></p></div>';
@@ -2138,6 +2197,31 @@ function vCheck(){
     var st=L.cycleCheckRecord(state,kid,today,id);save();
     if(st==='done')celebrate('⭐ 잘했어요, '+member(kid).name+'!');else sndClick();
     render();
+  }});
+  document.querySelectorAll('[data-check-status]').forEach(function(btn){btn.onclick=function(){
+    var p=btn.dataset.checkStatus.split(':'),kid=p[0],st=p[p.length-1],id=p.slice(1,-1).join(':');
+    var cur=(L.checkItemsForDate(state,kid,today).filter(function(i){return i.id===id})[0]||{}).status;
+    L.setCheckStatus(state,kid,today,id,cur===st?'':st);save();
+    if(st==='done'&&cur!==st)celebrate('⭐ 잘했어요, '+member(kid).name+'!');else sndClick();
+    render();
+  }});
+  document.querySelectorAll('[data-check-move]').forEach(function(btn){btn.onclick=function(){
+    var p=btn.dataset.checkMove.split(':'),kid=p[0],dir=+p[p.length-1],id=p.slice(1,-1).join(':');
+    if(L.moveCheckItem(state,kid,id,dir)){save();sndClick();render();}
+  }});
+  document.querySelectorAll('[data-check-carry]').forEach(function(btn){btn.onclick=function(){
+    var p=btn.dataset.checkCarry.split(':'),kid=p[0],put=p[p.length-1]==='in',id=p.slice(1,-1).join(':');
+    L.carryCheckItem(state,kid,today,todayStr(1),id,put);save();sndClick();
+    toastMsg(put?'내일 할 일에 넣었어요':'내일 할 일에서 뺐어요','normal');render();
+  }});
+  document.querySelectorAll('[data-missed-carry]').forEach(function(btn){btn.onclick=function(){
+    var p=btn.dataset.missedCarry.split(':'),kid=p[0],put=p[p.length-1]==='in',id=p.slice(1,-1).join(':');
+    L.carryCheckItem(state,kid,todayStr(-1),today,id,put);save();sndClick();render();
+  }});
+  document.querySelectorAll('[data-check-timer]').forEach(function(btn){btn.onclick=function(){
+    var p=btn.dataset.checkTimer.split(':'),kid=p[0],min=+p[1]||30;
+    var t=timers[kid];if(t&&!t.running){t.presetId='study';t.total=min*60;t.remaining=min*60;t.lastWhole=min*60;t.paused=false;t.finished=false;}
+    sndClick();openTimer();
   }});
   document.querySelectorAll('[data-check-confirm]').forEach(function(btn){btn.onclick=function(){
     var idx=btn.dataset.checkConfirm.indexOf(':');
