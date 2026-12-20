@@ -215,7 +215,7 @@ ok('v0.7.1 UI: safe-area·flex 한 화면·부모모드 스크롤',()=>{
   assert.ok(h.includes('body[data-tab="today"].parent-on{height:auto;overflow:visible}'));
   assert.ok(h.includes('minmax(0,6fr)')); // 좌우 잘림 방지
   assert.ok(!h.includes('backdrop-filter'));
-  assert.ok(h.includes('color:#2f7a00')&&h.includes('text-shadow:none')); // 제목 진하게
+  assert.ok(h.includes('color:#1f2937')&&h.includes('text-shadow:none')); // 제목 진하게 (v0.9.2 잉크색)
   assert.ok(h.includes('overflow-x:hidden;max-width:100%'));}); // 가로 넘침 차단
 console.log('\nv0.7.1 포함 총 '+pass+'개 테스트 통과');
 
@@ -313,11 +313,11 @@ ok('v0.8.2 UI: 상단 ⚙️ 고정 바인딩·열릴 때만 렌더·부모모�
   assert.ok(h.includes('settingsOpen=!settingsOpen;sndClick();render();'));
   assert.ok(h.includes("sb.classList.toggle('on',settingsOpen)")); // 눌림 표시
   // 설정 메뉴는 열릴 때만 DOM에 렌더, 닫으면 제거(중복·잔류 없음)
-  assert.ok(h.includes("$('settingsArea').innerHTML=parent&&settingsOpen?settingsHtml():'';"));
+  assert.ok(h.includes('renderSettingsModal();')); // v0.9.2부터 중앙 팝업으로 렌더
   assert.strictEqual((h.match(/id="vacCodeInput"/g)||[]).length,1);
   assert.strictEqual((h.match(/id="gcalLoad"/g)||[]).length,1);
   assert.ok(!h.includes('settingsToggle')); // 옛 패널 토글 제거
-  const panel=h.slice(h.indexOf('function parentPanelHtml()'),h.indexOf('function settingsHtml()'));
+  const panel=h.slice(h.indexOf('function parentPanelHtml()'),h.indexOf('function closeSettings()'));
   assert.ok(!panel.includes('vacCodeInput')&&!panel.includes('gcalHtml()')&&!panel.includes('data-contact-save'));
   assert.ok(h.includes('function bindSettings()')&&h.includes('bindSettings();'));
   assert.ok(h.includes('settingsOpen=false;render();sndClick()')); // 부모모드 끄면 설정도 닫힘
@@ -379,7 +379,7 @@ ok('v0.9 UI: 작은 하단 메뉴·숨김 토글·자동 동기화·버전',()=>
   assert.ok(h.includes('gcalWhoHtml(g)')); // 미리보기 자동 참여자
   assert.ok(h.includes('memberManual=true')); // 수동 수정 보호 표시
   assert.ok(h.includes('gcalTombstones'));
-  assert.ok(h.includes('v0.9.1')&&h.includes('logic.js?v=091'));
+  assert.ok(h.includes('v0.9.2')&&h.includes('logic.js?v=092'));
   assert.ok(!h.includes('data-gcal-member')); // 전역 참여자 선택 제거
 });
 console.log('\nv0.9.0 포함 총 '+pass+'개 테스트 통과');
@@ -433,11 +433,33 @@ ok('v0.9.1 UI: 토글 같은 자리·세로 중앙·버전',()=>{
   // 숨김/보이기 토글 모두 오른쪽 아래 같은 고정 위치·크기
   assert.ok(h.includes('nav#tabs button#tabsHideBtn{position:fixed;right:calc(10px + env(safe-area-inset-right))'));
   assert.ok(h.includes('#tabsShowBtn{position:fixed;right:calc(10px + env(safe-area-inset-right))'));
-  assert.ok((h.match(/bottom:calc\(10px \+ env\(safe-area-inset-bottom\)\)/g)||[]).length>=2);
+  assert.ok((h.match(/bottom:calc\(6px \+ env\(safe-area-inset-bottom\)\)/g)||[]).length>=2);
   // 메뉴 버튼 아이콘+글자 세로 중앙
   assert.ok(h.includes('align-items:stretch'));
   assert.ok(h.includes('flex-direction:column;align-items:center;justify-content:center'));
   // 미리보기에서도 가족 아닌 생일 제외
   assert.ok(h.includes('gcalIsExcluded(g.title)')&&h.includes('가족 아님 · 제외'));
-  assert.ok(h.includes('v0.9.1')&&h.includes('logic.js?v=091'));});
+  assert.ok(h.includes('v0.9.2')&&h.includes('logic.js?v=092'));});
 console.log('\nv0.9.1 포함 총 '+pass+'개 테스트 통과');
+
+/* v0.9.2 실기기 사진 피드백: 얇은 하단 메뉴 / 진한 제목 / 새로고침 제거 / 설정 팝업 */
+ok('v0.9.2 UI: 얇은 메뉴·진한 제목·새로고침 제거·설정 팝업·버전',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  // 아이콘·폰트 크기는 유지하고 바 여백만 축소
+  assert.ok(h.includes('nav#tabs button .tab-icon svg{width:23px'));
+  assert.ok(h.includes('nav#tabs button{max-width:190px;font-size:13px;padding:1px 4px 0}'));
+  assert.ok(h.includes('padding:2px calc(56px + env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom))'));
+  // 제목 진한 잉크색
+  assert.ok(h.includes('.logo h1{font-size:26px;color:#1f2937;font-weight:900'));
+  assert.ok(!h.includes('color:#2f7a00'));
+  // 상단 새로고침 버튼 제거, 동기화 시각 표시는 유지
+  assert.ok(!h.includes('refreshBtn'));
+  assert.ok(h.includes('id="syncState"'));
+  // 설정은 메인 영역이 아니라 중앙 팝업, 배경 클릭·닫기 버튼으로 닫힘
+  assert.ok(!h.includes('settingsArea'));
+  assert.ok(h.includes('id="settingsModalRoot"')&&h.includes('settingsModalBack'));
+  assert.ok(h.includes("e.target.id==='settingsModalBack'"));
+  assert.ok(h.includes("$('settingsClose').onclick=closeSettings"));
+  assert.ok(h.includes('max-height:92dvh;overflow-y:auto'));
+  assert.ok(h.includes('v0.9.2')&&h.includes('logic.js?v=092'));});
+console.log('\nv0.9.2 포함 총 '+pass+'개 테스트 통과');
