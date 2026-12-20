@@ -707,6 +707,34 @@ body.timer-open{overflow:hidden}
   .timer-card .timer-preset{min-height:44px}
   .timer-kid{font-size:22px}
 }
+
+/* ---------- v0.10.5 프로필 사진 아이콘 / 타이머 전체 제어·정보·항목 설정 ---------- */
+button.avatar-btn{padding:0;background:none;border:0;cursor:pointer;position:relative;flex:0 0 auto;border-radius:50%}
+button.avatar-btn::after{content:'📷';position:absolute;right:-4px;bottom:-4px;font-size:15px;
+  background:#fff;border:2px solid var(--line);border-radius:50%;width:26px;height:26px;
+  display:flex;align-items:center;justify-content:center}
+.timer-all{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.timer-all button{border:0;border-bottom:5px solid rgba(0,0,0,.25);border-radius:16px;color:#fff;
+  padding:11px 18px;font-size:17px;font-weight:900;cursor:pointer}
+.timer-all .t-start{background:var(--green)}.timer-all .t-pause{background:var(--orange)}
+.timer-all .t-reset{background:#afafaf}.timer-all .t-edit{background:var(--blue)}
+.timer-info-bar{display:flex;gap:10px;flex-wrap:wrap;background:rgba(255,255,255,.92);
+  border:3px solid var(--line);border-radius:20px;padding:10px 16px;font-size:17px;font-weight:800}
+.timer-info-bar .grow{flex:1}
+.timer-card-info{margin-top:auto;border-top:2px dashed var(--line);padding-top:10px;
+  font-size:16px;font-weight:800;color:#374151;display:flex;flex-direction:column;gap:4px}
+.timer-preset-edit{background:rgba(255,255,255,.96);border:3px solid var(--blue);border-radius:20px;
+  padding:12px 16px;display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto}
+.timer-preset-edit h3{margin:0}
+.tpe-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tpe-row input{font-size:17px;padding:9px 10px;border:2px solid var(--line);border-radius:12px;min-width:0}
+.tpe-row .tpe-icon{width:64px;text-align:center}.tpe-row .tpe-label{flex:1;min-width:90px}
+.tpe-row .tpe-min{width:76px}.tpe-row .tpe-sec{width:76px}
+.tpe-row button{border:0;border-bottom:4px solid rgba(0,0,0,.25);border-radius:12px;color:#fff;
+  padding:10px 14px;font-size:16px;font-weight:900;cursor:pointer}
+.tpe-row .tpe-save{background:var(--green)}.tpe-row .tpe-del{background:#afafaf}
+.tpe-row .tpe-add{background:var(--blue)}
+@media (max-width:767px){.timer-info-bar{font-size:15px}.timer-all button{flex:1;padding:11px 6px}}
 </style></head><body>
 <div id="gate" hidden>
   <div class="gate-card">
@@ -742,7 +770,7 @@ body.timer-open{overflow:hidden}
 <div id="modalRoot"></div>
 <div id="timerRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
-<script src="logic.js?v=103"></script>
+<script src="logic.js?v=105"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -1122,7 +1150,7 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.4';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.5';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
@@ -1178,8 +1206,11 @@ function eventList(dateStr){
 }
 function kidCardHead(k){
   var photo=photoOf(k.id);
-  return '<div class="kid-head"><div class="avatar'+(photo?' has-photo':'')+'" style="border-color:'+colorOf(k.id)+'">'
-    +(photo?'<img class="avatar-photo" src="'+photo+'" alt="'+esc(k.name)+' 프로필 사진">':avatarOf(k.id))+'</div>'
+  /* v0.10.5: 프로필 아이콘을 누르면 사진 변경(부모모드만, 아이모드는 PIN 요구) */
+  return '<div class="kid-head"><button type="button" class="avatar-btn" data-photo-change="'+k.id+'"'
+    +' aria-label="'+esc(k.name)+' 프로필 사진 바꾸기" title="프로필 사진 바꾸기">'
+    +'<span class="avatar'+(photo?' has-photo':'')+'" style="border-color:'+colorOf(k.id)+'">'
+    +(photo?'<img class="avatar-photo" src="'+photo+'" alt="'+esc(k.name)+' 프로필 사진">':avatarOf(k.id))+'</span></button>'
     +'<div><h3 style="color:'+colorOf(k.id)+'">'+esc(k.name)+'</h3>'
     +(parent?'<span class="badge">💵 $'+(vacLinked()?L.vacBalance(vacState,k.id):(state.dollars[k.id]||0))+'</span>':'')+'</div></div>';
 }
@@ -1618,7 +1649,7 @@ function bindGcal(){
 }
 function parentPanelHtml(){
   /* v0.10.3: 일정 등록은 일정 탭, 준비물 등록은 오늘 탭 묻기, 할일 추가는 체크 탭,
-     메시지 답장은 메시지 탭, 아이 사진은 설정 하단에 있어 중복 버튼을 뺐다.
+     메시지 답장은 메시지 탭, 아이 사진은 카드 프로필 아이콘에서 바꾼다.
      여기에는 PIN 변경과 다른 곳에 없는 오늘 할일 체크 현황만 남긴다. */
   var unread=state.requests.filter(function(r){return !r.read&&r.status!=='승인'&&r.status!=='거절'}).length;
   return '<div class="card parent-panel">'
@@ -1661,17 +1692,6 @@ function settingsHtml(){
         +(contacts[id]?'<button class="ghost" data-contact-clear="'+id+'">삭제</button>':'')+'</div>'
         +(contacts[id]?'<p class="kid-meta">✅ '+esc(member(id).name)+' 연락처 저장됨: '+esc(L.maskContact(contacts[id]))+'</p>':'');
     }).join('')
-    +'<h3>📷 아이 프로필 사진</h3>'
-    +'<p class="kid-meta">아이 사진을 고르면 작게 줄여서 저장하고, 패드·엄마·아빠 폰 모든 기기에서 동그란 프로필로 보여요. 지우면 기본 캐릭터로 돌아가요.</p>'
-    +kids().map(function(k){
-      var has=!!photoOf(k.id);
-      return '<div class="photo-row">'+avatarOf(k.id,'happy',56)
-        +'<span class="grow" style="color:'+colorOf(k.id)+'">'+esc(k.name)+'</span>'
-        +'<label class="act blue" for="photo-'+k.id+'">📷 '+(has?'사진 바꾸기':'사진 등록')+'</label>'
-        +'<input type="file" id="photo-'+k.id+'" accept="image/*" hidden data-photo-input="'+k.id+'">'
-        +(has?'<button class="ghost" data-photo-clear="'+k.id+'">기본 캐릭터로</button>':'')
-        +'</div>';
-    }).join('')
     +'</div>';
 }
 function bindSettings(){
@@ -1698,13 +1718,6 @@ function bindSettings(){
   }});
   document.querySelectorAll('[data-contact-clear]').forEach(function(b){b.onclick=function(){
     contacts[b.dataset.contactClear]='';saveContacts();render();toastMsg('연락처를 지웠어요','normal');
-  }});
-  document.querySelectorAll('[data-photo-input]').forEach(function(inp){
-    inp.onchange=function(){handlePhotoFile(inp.dataset.photoInput,inp.files&&inp.files[0]);inp.value=''};
-  });
-  document.querySelectorAll('[data-photo-clear]').forEach(function(b){b.onclick=function(){
-    if(state.photos)delete state.photos[b.dataset.photoClear];
-    save();render();toastMsg(member(b.dataset.photoClear).name+' 기본 캐릭터로 돌아갔어요','normal');
   }});
 }
 /* v0.10.0 프로필 사진: 정사각형으로 잘라 작게 줄여 state에 저장(모든 기기 공유).
@@ -1775,7 +1788,30 @@ function dateDetail(dateStr){
     +(parent?'<div class="scope-row"><button class="act" id="dateAddBtn">📌 이 날 일정 등록</button></div>':''));
   if(parent&&$('dateAddBtn'))$('dateAddBtn').onclick=function(){openEventForm(null,null,dateStr)};
 }
+var pendingPhotoKid=null;
+function openPhotoModal(kidId){
+  if(!parent){pendingPhotoKid=kidId;toastMsg('사진 변경은 부모모드에서 해요. PIN을 눌러 주세요','normal');openParentModal();return}
+  var k=member(kidId),has=!!photoOf(kidId);
+  openModal('<h2>📷 '+esc(k.name)+' 프로필 사진</h2>'
+    +'<p class="kid-meta">사진을 고르면 작게 줄여서 저장하고, 패드·엄마·아빠 폰 모든 기기에서 동그란 프로필로 보여요.</p>'
+    +'<div class="photo-row">'+avatarOf(kidId,'happy',64)
+    +'<span class="grow" style="color:'+colorOf(kidId)+'">'+esc(k.name)+'</span>'
+    +'<label class="act blue" for="photo-'+kidId+'">📷 '+(has?'사진 바꾸기':'사진 등록')+'</label>'
+    +'<input type="file" id="photo-'+kidId+'" accept="image/*" hidden data-photo-input="'+kidId+'">'
+    +(has?'<button class="ghost" data-photo-clear="'+kidId+'">기본 캐릭터로</button>':'')
+    +'</div>');
+  var inp=document.querySelector('[data-photo-input="'+kidId+'"]');
+  if(inp)inp.onchange=function(){handlePhotoFile(kidId,inp.files&&inp.files[0]);inp.value='';closeModal()};
+  var clr=document.querySelector('[data-photo-clear="'+kidId+'"]');
+  if(clr)clr.onclick=function(){
+    if(state.photos)delete state.photos[kidId];
+    save();closeModal();render();toastMsg(k.name+' 기본 캐릭터로 돌아갔어요','normal');
+  };
+}
 function bindDetailClicks(){
+  document.querySelectorAll('[data-photo-change]').forEach(function(el){
+    el.onclick=function(ev){ev.stopPropagation();sndClick();openPhotoModal(el.dataset.photoChange)};
+  });
   document.querySelectorAll('[data-kid-card]').forEach(function(el){
     el.onclick=function(ev){if(ev.target.closest('button'))return;kidDetail(el.dataset.kidCard)};
   });
@@ -2251,7 +2287,7 @@ function vMsg(){
     r.reply=$('reply-'+r.id).value.trim();r.read=true;save();render();celebrate('💬 답장 보냈어요!');
   }});
 }
-/* ===== v0.10.4 아이별 타이머 3개 동시 (전체화면 팝업) =====
+/* ===== v0.10.5 아이별 타이머 3개 동시 + 전체 제어·정보·항목 설정 (전체화면 팝업) =====
    하민·하준·하은 각자 독립 실행. 하나 끝나면 누구인지 전체화면 배너+사이렌
    (사이렌은 3분 뒤 자동 멈춤, 팝업·배너는 끌 때까지 유지), 다른 타이머는 계속 간다. */
 var TIMER_SIREN_AUTO_STOP_MS=3*60*1000;
@@ -2263,8 +2299,17 @@ timerKids.forEach(function(id){
     siren:null,sirenStopTimer:null};
 });
 var timerUI={open:false,interval:null,wakeLock:null};
+function timerPresets(){return L.timerPresetsOf(state)}
 function timerPresetOf(t){
-  return L.TIMER_PRESETS.filter(function(p){return p.id===t.presetId})[0]||L.TIMER_PRESETS[0];
+  var list=timerPresets();
+  return list.filter(function(p){return p.id===t.presetId})[0]||list[0];
+}
+function syncIdleTimers(){
+  timerKids.forEach(function(id){
+    var t=timers[id],p=timerPresetOf(t);
+    t.presetId=p.id;
+    if(!t.running&&!t.paused&&!t.finished){t.total=p.seconds;t.remaining=p.seconds;t.lastWhole=p.seconds}
+  });
 }
 function anyTimerActive(){
   return timerKids.some(function(id){var t=timers[id];return t.running||t.paused||t.finished});
@@ -2285,7 +2330,7 @@ function timerCardHtml(id){
   var t=timers[id];
   return '<section class="timer-card" id="timerCard-'+id+'" aria-label="'+esc(member(id).name)+' 타이머">'
     +'<div class="timer-kid">'+avatarOf(id,'normal',54)+esc(member(id).name)+'</div>'
-    +'<div class="timer-presets">'+L.TIMER_PRESETS.map(function(p){
+    +'<div class="timer-presets">'+timerPresets().map(function(p){
         return '<button class="timer-preset" data-timer-preset="'+id+':'+p.id+'">'
           +'<span class="tp-icon">'+p.icon+'</span><span class="tp-name">'+esc(p.label)+'</span>'
           +'<span class="tp-time">'+esc(L.formatTimerLabel(p.seconds))+'</span></button>';
@@ -2298,16 +2343,135 @@ function timerCardHtml(id){
     +'<button data-timer-adjust="'+id+':1">+1분</button><button data-timer-adjust="'+id+':5">+5분</button></div>'
     +'<div class="timer-controls"><button class="t-start" id="timerStart-'+id+'">▶ 시작</button>'
     +'<button class="t-reset" id="timerReset-'+id+'">↺ 리셋</button></div>'
+    +timerKidInfoHtml(id)
     +'</section>';
 }
+function nextEventInfo(kidId){
+  var now=new Date();
+  for(var off=0;off<7;off++){
+    var ds=todayStr(off);
+    var ev=L.occurrencesOn(state.events,ds).filter(function(e){
+      if(kidId&&!L.eventHasMember(e,kidId))return false;
+      if(off>0)return true;
+      if(!e.time)return true;
+      var hm=e.time.split(':');
+      return (+hm[0])*60+(+hm[1])>now.getHours()*60+now.getMinutes();
+    });
+    if(ev.length){
+      var e=ev[0],when=off===0?'오늘':off===1?'내일':ds.slice(5);
+      var left='';
+      if(off===0&&e.time){
+        var hm2=e.time.split(':'),mins=(+hm2[0])*60+(+hm2[1])-(now.getHours()*60+now.getMinutes());
+        left=mins>0?' · '+mins+'분 뒤':'';
+      }
+      return when+' '+(e.time||'종일')+' '+e.title+left;
+    }
+  }
+  return '다가오는 일정 없음';
+}
+function timerKidInfoHtml(id){
+  var items=L.checkItemsForDate(state,id,todayStr(0));
+  var done=items.filter(function(i){return i.done}).length;
+  return '<div class="timer-card-info"><span>✅ 오늘 체크 '+done+'/'+items.length+' 완료</span>'
+    +'<span>📌 다음 일정: '+esc(nextEventInfo(id))+'</span></div>';
+}
+function timerInfoBarHtml(){
+  var ev=L.occurrencesOn(state.events,todayStr(0));
+  return '<div class="timer-info-bar" id="timerInfoBar"><span>📅 오늘 일정 '+ev.length+'개</span>'
+    +'<span class="grow">⏭️ 다음: '+esc(nextEventInfo(null))+'</span>'
+    +'<span>'+kids().map(function(k){
+        var items=L.checkItemsForDate(state,k.id,todayStr(0));
+        return esc(k.name)+' '+items.filter(function(i){return i.done}).length+'/'+items.length;
+      }).join(' · ')+'</span></div>';
+}
+var timerEditOpen=false;
+function timerPresetEditHtml(){
+  if(!timerEditOpen)return '';
+  var rows=timerPresets().map(function(p){
+    return '<div class="tpe-row" data-tpe-row="'+p.id+'">'
+      +'<input class="tpe-icon" value="'+esc(p.icon)+'" aria-label="아이콘">'
+      +'<input class="tpe-label" value="'+esc(p.label)+'" aria-label="항목 이름">'
+      +'<input class="tpe-min" type="number" min="0" max="180" value="'+Math.floor(p.seconds/60)+'" aria-label="분">분'
+      +'<input class="tpe-sec" type="number" min="0" max="59" value="'+(p.seconds%60)+'" aria-label="초">초'
+      +'<button class="tpe-save" data-tpe-save="'+p.id+'">저장</button>'
+      +'<button class="tpe-del" data-tpe-del="'+p.id+'">삭제</button></div>';
+  }).join('');
+  return '<div class="timer-preset-edit"><h3>⚙️ 타이머 항목 설정 (부모)</h3>'
+    +'<p class="kid-meta" style="margin:0">항목 이름·시간을 바꾸면 모든 기기에 반영돼요.</p>'+rows
+    +'<div class="tpe-row"><input class="tpe-icon" id="tpeNewIcon" value="⭐" aria-label="새 항목 아이콘">'
+    +'<input class="tpe-label" id="tpeNewLabel" placeholder="새 항목 이름" aria-label="새 항목 이름">'
+    +'<input class="tpe-min" id="tpeNewMin" type="number" min="0" max="180" value="10" aria-label="새 항목 분">분'
+    +'<input class="tpe-sec" id="tpeNewSec" type="number" min="0" max="59" value="0" aria-label="새 항목 초">초'
+    +'<button class="tpe-add" id="tpeAdd">＋ 항목 추가</button></div></div>';
+}
+function bindTimerPresetEdit(){
+  document.querySelectorAll('[data-tpe-save]').forEach(function(b){
+    b.onclick=function(){
+      var row=b.closest('[data-tpe-row]');
+      var sec=(+row.querySelector('.tpe-min').value||0)*60+(+row.querySelector('.tpe-sec').value||0);
+      L.updateTimerPreset(state,b.dataset.tpeSave,{
+        label:row.querySelector('.tpe-label').value,
+        icon:row.querySelector('.tpe-icon').value,seconds:sec});
+      save();syncIdleTimers();openTimer();celebrate('⏱️ 타이머 항목 저장했어요!');
+    };
+  });
+  document.querySelectorAll('[data-tpe-del]').forEach(function(b){
+    b.onclick=function(){
+      if(!L.removeTimerPreset(state,b.dataset.tpeDel)){
+        sndError();toastMsg('항목은 최소 1개가 필요해요','normal');return;
+      }
+      save();syncIdleTimers();openTimer();toastMsg('타이머 항목을 지웠어요','normal');
+    };
+  });
+  if($('tpeAdd'))$('tpeAdd').onclick=function(){
+    var label=$('tpeNewLabel').value.trim();
+    if(!label){sndError();$('tpeNewLabel').focus();return}
+    var sec=(+$('tpeNewMin').value||0)*60+(+$('tpeNewSec').value||0);
+    if(!L.addTimerPreset(state,{label:label,icon:$('tpeNewIcon').value,seconds:sec})){
+      sndError();toastMsg('항목은 최대 12개까지예요','normal');return;
+    }
+    save();openTimer();celebrate('⏱️ 새 타이머 항목을 추가했어요!');
+  };
+}
+function timerAllStart(){
+  ensureAudio(true);
+  timerKids.forEach(function(id){
+    var t=timers[id];
+    if(t.finished)dismissFinished(t);
+    if(!t.running){
+      if(t.remaining<=0)t.remaining=t.total;
+      t.endAt=Date.now()+t.remaining*1000;t.lastWhole=Math.ceil(t.remaining);
+      t.running=true;t.paused=false;t.statusMsg='';
+    }
+  });
+  syncTimerInterval();requestTimerWakeLock();updateTimerUI();
+}
+function timerAllPause(){
+  timerKids.forEach(function(id){
+    var t=timers[id];
+    if(t.running){t.remaining=Math.max(0,(t.endAt-Date.now())/1000);t.running=false;t.paused=true}
+  });
+  syncTimerInterval();updateTimerUI();
+}
+function timerAllReset(){
+  timerKids.forEach(function(id){resetTimer(id)});
+  updateTimerUI();
+}
 function openTimer(){
+  syncIdleTimers();
   timerUI.open=true;
   document.body.classList.add('timer-open');
   $('timerRoot').innerHTML='<div id="timerBack" role="dialog" aria-modal="true" aria-label="아이별 타이머">'
     +'<div class="timer-head"><h2>⏱️ 아이별 타이머</h2>'
-    +'<button class="icon-btn" id="timerCloseTop">닫기 ✕</button></div>'
+    +'<div class="timer-all"><button class="t-start" id="timerAllStart">▶ 전체 시작</button>'
+    +'<button class="t-pause" id="timerAllPause">⏸ 전체 일시정지</button>'
+    +'<button class="t-reset" id="timerAllReset">↺ 전체 리셋</button>'
+    +'<button class="t-edit" id="timerEditBtn">⚙️ 항목 설정</button>'
+    +'<button class="icon-btn" id="timerCloseTop">닫기 ✕</button></div></div>'
     +'<div id="timerDoneBanner"></div>'
+    +timerPresetEditHtml()
     +'<div class="timer-grid">'+timerKids.map(timerCardHtml).join('')+'</div>'
+    +timerInfoBarHtml()
     +'<p class="timer-hint">셋이 동시에 각자 돌릴 수 있어요. 끝나면 누구 타이머인지 알려주고 사이렌은 3분 뒤 자동으로 멈춰요. '
     +'닫아도 타이머는 계속 가요.</p></div>';
   document.querySelectorAll('[data-timer-preset]').forEach(function(b){
@@ -2321,6 +2485,15 @@ function openTimer(){
     $('timerReset-'+id).onclick=function(){resetTimer(id)};
   });
   $('timerCloseTop').onclick=closeTimer;
+  $('timerAllStart').onclick=function(){sndClick();timerAllStart()};
+  $('timerAllPause').onclick=function(){sndClick();timerAllPause()};
+  $('timerAllReset').onclick=function(){sndClick();timerAllReset()};
+  $('timerEditBtn').onclick=function(){
+    sndClick();
+    if(!parent){toastMsg('항목 설정은 부모모드에서 해요. 타이머를 닫고 부모 모드를 켜 주세요','normal');return}
+    timerEditOpen=!timerEditOpen;openTimer();
+  };
+  bindTimerPresetEdit();
   updateTimerUI();
 }
 function closeTimer(){
@@ -2348,7 +2521,7 @@ function dismissFinished(t){
 }
 function setTimerPreset(id,presetId){
   var t=timers[id];
-  var p=L.TIMER_PRESETS.filter(function(x){return x.id===presetId})[0];
+  var p=timerPresets().filter(function(x){return x.id===presetId})[0];
   if(!t||!p)return;
   clearTimerSiren(t);
   t.presetId=presetId;t.total=p.seconds;t.remaining=p.seconds;
@@ -2612,6 +2785,7 @@ function submitPin(){
 }
 function finishParent(who,msg){
   parent=who;pinState=null;closeModal();render();sndSuccess();toastMsg(msg,'cheer');
+  if(pendingPhotoKid){var k=pendingPhotoKid;pendingPhotoKid=null;openPhotoModal(k)}
 }
 $('parentBtn').onclick=function(){
   if(parent){parent=null;settingsOpen=false;render();sndClick();toastMsg('부모 모드를 껐어요','normal');return}

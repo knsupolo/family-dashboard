@@ -28,6 +28,7 @@
       photos: {}, // kidId -> 작은 dataURL 프로필 사진 (v0.9.3, 모든 기기 공유)
       checkItems: [], // v0.10 아이별 체크 항목 {id,kidId,title,kind,repeat,days,slot,date,needParent}
       checkRecords: {}, // '날짜|kidId|itemId' -> {done,parentOk} 자동 삭제 없음, 수동 삭제만
+      timerPresets: defaultTimerPresets(), // v0.10.5 타이머 항목(부모 설정, 서버 저장·전 기기 공유)
       settings: { parentPinHash: { dad: '', mom: '' } }
     };
   }
@@ -175,6 +176,7 @@
     if (!Array.isArray(s.checkItems)) s.checkItems = [];
     if (!s.checkRecords || typeof s.checkRecords !== 'object' || Array.isArray(s.checkRecords)) s.checkRecords = {};
     if (!s.photos || typeof s.photos !== 'object' || Array.isArray(s.photos)) s.photos = {};
+    s.timerPresets = sanitizeTimerPresets(s.timerPresets); // v0.10.5 옛 state는 기본 항목으로
     Object.keys(s.photos).forEach(function (k) {
       if (!isPhotoDataUrl(s.photos[k])) delete s.photos[k];
     });
@@ -628,6 +630,67 @@
     { id: 'brush', label: '양치', icon: '🪥', seconds: 3 * 60 + 30 }
   ];
   var TIMER_ALERTS = [600, 300, 60]; // 종료 10분·5분·1분 전
+  // v0.10.5: 타이머 항목은 state.timerPresets에 저장돼 서버를 거쳐 모든 기기에 반영된다.
+  function defaultTimerPresets() {
+    return TIMER_PRESETS.map(function (p) {
+      return { id: p.id, label: p.label, icon: p.icon, seconds: p.seconds };
+    });
+  }
+  function sanitizeTimerPresets(list) {
+    if (!Array.isArray(list) || !list.length) return defaultTimerPresets();
+    var seen = {}, out = [];
+    list.forEach(function (p, i) {
+      if (!p || typeof p !== 'object') return;
+      var label = String(p.label || '').trim().slice(0, 12);
+      if (!label) return;
+      var id = String(p.id || ('custom' + i)).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || ('custom' + i);
+      if (seen[id]) id = id + '-' + i;
+      seen[id] = true;
+      out.push({ id: id, label: label,
+        icon: String(p.icon || '⏱️').trim().slice(0, 4) || '⏱️',
+        seconds: clampTimerSeconds(p.seconds) });
+    });
+    return out.length ? out.slice(0, 12) : defaultTimerPresets();
+  }
+  function timerPresetsOf(state) {
+    return sanitizeTimerPresets(state && state.timerPresets);
+  }
+  function updateTimerPreset(state, id, changes) {
+    if (!state) return null;
+    state.timerPresets = sanitizeTimerPresets(state.timerPresets);
+    var found = null;
+    state.timerPresets.forEach(function (p) {
+      if (p.id !== id) return;
+      if (changes.label !== undefined && String(changes.label).trim())
+        p.label = String(changes.label).trim().slice(0, 12);
+      if (changes.icon !== undefined && String(changes.icon).trim())
+        p.icon = String(changes.icon).trim().slice(0, 4);
+      if (changes.seconds !== undefined) p.seconds = clampTimerSeconds(changes.seconds);
+      found = p;
+    });
+    return found;
+  }
+  function addTimerPreset(state, item, id) {
+    if (!state || !item || !String(item.label || '').trim()) return null;
+    state.timerPresets = sanitizeTimerPresets(state.timerPresets);
+    if (state.timerPresets.length >= 12) return null;
+    var p = { id: String(id || ('custom' + Date.now())).replace(/[^a-zA-Z0-9_-]/g, ''),
+      label: String(item.label).trim().slice(0, 12),
+      icon: String(item.icon || '⏱️').trim().slice(0, 4) || '⏱️',
+      seconds: clampTimerSeconds(item.seconds) };
+    if (!p.id || state.timerPresets.some(function (x) { return x.id === p.id; }))
+      p.id = 'custom' + Date.now();
+    state.timerPresets.push(p);
+    return p;
+  }
+  function removeTimerPreset(state, id) {
+    if (!state) return false;
+    state.timerPresets = sanitizeTimerPresets(state.timerPresets);
+    if (state.timerPresets.length <= 1) return false; // 최소 1개는 남긴다
+    var before = state.timerPresets.length;
+    state.timerPresets = state.timerPresets.filter(function (p) { return p.id !== id; });
+    return state.timerPresets.length < before;
+  }
   function clampTimerSeconds(sec) {
     sec = Math.round(Number(sec) || 0);
     return Math.max(30, Math.min(180 * 60, sec));
@@ -656,7 +719,7 @@
     if (wholeSec < 1 || wholeSec > 10) return 0;
     return Math.round((0.08 + (10 - wholeSec) * 0.028) * 1000) / 1000;
   }
-  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent, gcalAutoMembers: gcalAutoMembers, gcalIsExcluded: gcalIsExcluded, gcalIdentityKey: gcalIdentityKey, gcalSyncMerge: gcalSyncMerge, FAMILY_ALL: FAMILY_ALL, CHECK_SLOTS: CHECK_SLOTS, checkKey: checkKey, checkItemOccursOn: checkItemOccursOn, checkItemsForDate: checkItemsForDate, toggleCheckRecord: toggleCheckRecord, confirmCheckRecord: confirmCheckRecord, deleteCheckRecordsBefore: deleteCheckRecordsBefore, isPhotoDataUrl: isPhotoDataUrl, PHOTO_MAX_CHARS: PHOTO_MAX_CHARS, CHECK_STATUSES: CHECK_STATUSES, cycleCheckRecord: cycleCheckRecord, monthWeeks: monthWeeks, isVacationDay: isVacationDay, stateChars: stateChars, TIMER_PRESETS: TIMER_PRESETS, TIMER_ALERTS: TIMER_ALERTS, clampTimerSeconds: clampTimerSeconds, formatTimer: formatTimer, formatTimerLabel: formatTimerLabel, timerAlertsDue: timerAlertsDue, timerTickVolume: timerTickVolume };
+  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent, gcalAutoMembers: gcalAutoMembers, gcalIsExcluded: gcalIsExcluded, gcalIdentityKey: gcalIdentityKey, gcalSyncMerge: gcalSyncMerge, FAMILY_ALL: FAMILY_ALL, CHECK_SLOTS: CHECK_SLOTS, checkKey: checkKey, checkItemOccursOn: checkItemOccursOn, checkItemsForDate: checkItemsForDate, toggleCheckRecord: toggleCheckRecord, confirmCheckRecord: confirmCheckRecord, deleteCheckRecordsBefore: deleteCheckRecordsBefore, isPhotoDataUrl: isPhotoDataUrl, PHOTO_MAX_CHARS: PHOTO_MAX_CHARS, CHECK_STATUSES: CHECK_STATUSES, cycleCheckRecord: cycleCheckRecord, monthWeeks: monthWeeks, isVacationDay: isVacationDay, stateChars: stateChars, TIMER_PRESETS: TIMER_PRESETS, TIMER_ALERTS: TIMER_ALERTS, clampTimerSeconds: clampTimerSeconds, formatTimer: formatTimer, formatTimerLabel: formatTimerLabel, timerAlertsDue: timerAlertsDue, timerTickVolume: timerTickVolume, defaultTimerPresets: defaultTimerPresets, sanitizeTimerPresets: sanitizeTimerPresets, timerPresetsOf: timerPresetsOf, updateTimerPreset: updateTimerPreset, addTimerPreset: addTimerPreset, removeTimerPreset: removeTimerPreset };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FamilyLogic = api;
 })(typeof window !== 'undefined' ? window : this);
