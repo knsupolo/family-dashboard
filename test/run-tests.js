@@ -403,7 +403,7 @@ ok('v0.9 UI: 작은 하단 메뉴·숨김 토글·자동 동기화·버전',()=>
   assert.ok(h.includes('gcalWhoHtml(g)')); // 미리보기 자동 참여자
   assert.ok(h.includes('memberManual=true')); // 수동 수정 보호 표시
   assert.ok(h.includes('gcalTombstones'));
-  assert.ok(h.includes('v0.10.2')&&h.includes('logic.js?v=102'));
+  assert.ok(h.includes('v0.10.3')&&h.includes('logic.js?v=103'));
   assert.ok(!h.includes('data-gcal-member')); // 전역 참여자 선택 제거
 });
 console.log('\nv0.9.0 포함 총 '+pass+'개 테스트 통과');
@@ -463,7 +463,7 @@ ok('v0.9.1 UI: 토글 같은 자리·세로 중앙·버전',()=>{
   assert.ok(h.includes('flex-direction:column;align-items:center;justify-content:center'));
   // 미리보기에서도 가족 아닌 생일 제외
   assert.ok(h.includes('gcalIsExcluded(g.title)')&&h.includes('가족 아님 · 제외'));
-  assert.ok(h.includes('v0.10.2')&&h.includes('logic.js?v=102'));});
+  assert.ok(h.includes('v0.10.3')&&h.includes('logic.js?v=103'));});
 console.log('\nv0.9.1 포함 총 '+pass+'개 테스트 통과');
 
 /* v0.9.2 실기기 사진 피드백: 얇은 하단 메뉴 / 진한 제목 / 새로고침 제거 / 설정 팝업 */
@@ -485,7 +485,7 @@ ok('v0.9.2 UI: 얇은 메뉴·진한 제목·새로고침 제거·설정 팝업�
   assert.ok(h.includes("e.target.id==='settingsModalBack'"));
   assert.ok(h.includes("$('settingsClose').onclick=closeSettings"));
   assert.ok(h.includes('max-height:92dvh;overflow-y:auto'));
-  assert.ok(h.includes('v0.10.2')&&h.includes('logic.js?v=102'));});
+  assert.ok(h.includes('v0.10.3')&&h.includes('logic.js?v=103'));});
 console.log('\nv0.9.2 포함 총 '+pass+'개 테스트 통과');
 
 /* v0.9.3: 부모 컨트롤 접기 / 모든 탭 한 화면 / 아이 프로필 사진 */
@@ -528,11 +528,9 @@ ok('v0.9.3 백엔드 큰 state 나눠 저장 왕복',()=>{
   assert.strictEqual(l2.state.events.length,0);});
 ok('v0.9.3 UI: 컨트롤 접기·한 화면·사진 등록·버전',()=>{
   const h=fs.readFileSync(__dirname+'/../index.html','utf8');
-  // 부모 컨트롤 접기 토글 + 기기 저장
-  assert.ok(h.includes('id="panelToggleBtn"')&&h.includes("localStorage.getItem('fd_panel_collapsed')"));
-  assert.ok(h.includes("localStorage.setItem('fd_panel_collapsed'"));
-  assert.ok(h.includes('parent-panel collapsed'));
-  assert.ok(h.includes("if($('quickBtn'))")); // 부모 컨트롤은 설정 팝업 안(v0.10.2)
+  // v0.10.3: 부모 컨트롤 중복 버튼 제거, PIN 변경만 남음
+  assert.ok(!h.includes('id="panelToggleBtn"')&&!h.includes('id="quickBtn"'));
+  assert.ok(h.includes('id="panelPin"'));
   // 모든 탭 한 화면: 달력 그리드 행 배분, 메시지 좌우 배치, 영역 안 스크롤
   assert.ok(h.includes('L.monthWeeks(y,mo)')); // 현재 달 주 수만큼만 행(v0.10.2)
   assert.ok(h.includes('body[data-tab="msg"] main{display:grid'));
@@ -543,8 +541,8 @@ ok('v0.9.3 UI: 컨트롤 접기·한 화면·사진 등록·버전',()=>{
   assert.ok(h.includes('data-photo-clear')&&h.includes('기본 캐릭터로'));
   assert.ok(h.includes('handlePhotoFile')&&h.includes('L.PHOTO_MAX_CHARS'));
   assert.ok(h.includes('avatar-photo')&&h.includes('border-radius:50%'));
-  assert.ok(h.includes('id="panelPhoto"')); // 부모 컨트롤에서 바로 열기
-  assert.ok(h.includes('v0.10.2')&&h.includes('logic.js?v=102'));});
+  assert.ok(!h.includes('id="panelPhoto"')); // 사진 등록은 설정 하단에만(v0.10.3)
+  assert.ok(h.includes('v0.10.3')&&h.includes('logic.js?v=103'));});
 
 /* v0.10.0: 메뉴 개편 / 아이별 체크리스트 */
 ok('v0.10 체크 항목: 고정·요일·오늘만·자동 준비물',()=>{
@@ -580,7 +578,7 @@ ok('v0.10 UI: 메뉴 오늘/일정/체크/메시지·체크 탭·달러 숨김',
   assert.ok(h.includes('data-check-toggle')&&h.includes('data-vac-grade'));
   assert.ok(h.includes("id=\"checkRecordsDel\"")&&h.includes('자동으로 지워지지 않아요'));
   assert.ok(h.includes("$('dollarPill').style.display=parent?'':'none'"));
-  assert.ok(h.includes('v0.10.2')&&h.includes('logic.js?v=102'));});
+  assert.ok(h.includes('v0.10.3')&&h.includes('logic.js?v=103'));});
 
 /* v0.10.2: 기기별 UI (패드 한 화면 / 아이폰 세로·가로) */
 ok('v0.10.2 UI: 패드 높이 조건·폰 규칙·버전',()=>{
@@ -600,7 +598,7 @@ ok('v0.10.2 UI: 패드 높이 조건·폰 규칙·버전',()=>{
   assert.ok(h.includes('.check-grid{grid-template-columns:minmax(0,1fr)}'));
   assert.ok(h.includes('.check-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}'));
   assert.ok(h.includes('nav#tabs{position:fixed;padding:2px calc(52px'));
-  assert.ok(h.includes('v0.10.2')&&h.includes('logic.js?v=102'));});
+  assert.ok(h.includes('v0.10.3')&&h.includes('logic.js?v=103'));});
 
 /* v0.10.2: 실기기 피드백 6건 */
 ok('v0.10.2 월 달력 주 수: 현재 달만',()=>{
@@ -641,4 +639,64 @@ ok('v0.10.2 저장 방어: 재시도·오류 구분·사진 축소',()=>{
   assert.ok(h.includes('netErrText')&&h.includes('네트워크 연결이 잠깐 끊겼어요'));
   assert.ok(h.includes('shrinkOversizePhotos')&&h.includes('saveBusy'));
   assert.ok(h.includes("apiPost({action:'save',familyCode:familyCode,baseVersion:version,state:state},2)"));});
-console.log('\nv0.10.2 포함 총 '+pass+'개 테스트 통과');
+
+/* v0.10.3: 부모 컨트롤 중복 정리 / 폼 겹침 / 키패드 / 타이머 */
+ok('v0.10.3 부모 컨트롤: PIN 변경+현황만, 기능은 각 탭에',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  const panel=h.slice(h.indexOf('function parentPanelHtml()'),h.indexOf('function closeSettings()'));
+  assert.ok(panel.includes('id="panelPin"')&&panel.includes('questSummaryHtml()'));
+  ['panelEvent','panelSupply','panelQuest','panelMsg','panelPhoto','quickBtn','한 줄 빠른 등록']
+    .forEach(id=>assert.ok(!panel.includes(id),id));
+  assert.ok(!h.includes('function openSupplyForm')&&!h.includes('function openQuestForm'));
+  // 일정 등록은 일정 탭(버튼+날짜 눌러 등록), 준비물 등록은 오늘 탭 묻기 안
+  assert.ok(h.includes('id="calAddBtn"')&&h.includes('id="dateAddBtn"'));
+  assert.ok(h.includes('data-supply-add')&&h.includes('내일 준비물 등록'));
+  assert.ok(h.includes("date:todayStr(1),title:t")); // 내일 날짜로 저장
+  // 할일 추가는 체크 탭, 메시지 답장은 메시지 탭, 사진은 설정 하단
+  assert.ok(h.includes('data-check-add')&&h.includes('data-kid-check-add'));
+  assert.ok(h.includes('data-reply'));
+  const settings=h.slice(h.indexOf('function settingsHtml()'),h.indexOf('function bindSettings()'));
+  assert.ok(settings.includes('📷 아이 프로필 사진')&&settings.includes('data-photo-input'));});
+ok('v0.10.3 일정 폼 날짜 칸 겹침 방지',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))'));
+  assert.ok(h.includes('.form-grid label{min-width:0'));
+  assert.ok(h.includes('.form-grid input,.form-grid select{min-width:0;max-width:100%'));
+  assert.ok(h.includes('input[type="date"]')&&h.includes('-webkit-appearance:none'));});
+ok('v0.10.3 가족 코드·PIN 키패드 소리+눌림',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes("$('familyCode').addEventListener('input'"));
+  assert.ok(h.includes("classList.add('typing')"));
+  assert.ok(h.includes("b.classList.add('pressed')"));
+  assert.ok(h.includes('.pin-pad button.pressed'));
+  assert.ok(h.includes("if(k==='확인'){sndClick();submitPin();return}"));});
+ok('v0.10.3 타이머 프리셋·알림 지점·카운트다운 볼륨',()=>{
+  assert.deepStrictEqual(L.TIMER_PRESETS.map(p=>[p.label,p.seconds]),
+    [['공부',1800],['숙제',1200],['정리',600],['독서',1200],['TV',1800],['게임',1800],['양치',210]]);
+  assert.strictEqual(L.formatTimer(210),'03:30');
+  assert.strictEqual(L.formatTimer(1800),'30:00');
+  assert.strictEqual(L.formatTimerLabel(210),'3분 30초');
+  assert.deepStrictEqual(L.timerAlertsDue(1800,601,600),[600]);
+  assert.deepStrictEqual(L.timerAlertsDue(1800,301,300),[300]);
+  assert.deepStrictEqual(L.timerAlertsDue(1800,61,60),[60]);
+  assert.deepStrictEqual(L.timerAlertsDue(600,600,599),[]); // 정리 10분은 시작 알림 없음
+  assert.ok(L.timerTickVolume(1)>L.timerTickVolume(5));
+  assert.ok(L.timerTickVolume(5)>L.timerTickVolume(10));
+  assert.strictEqual(L.timerTickVolume(11),0);
+  assert.strictEqual(L.clampTimerSeconds(10),30);
+  assert.strictEqual(L.clampTimerSeconds(99999),180*60);});
+ok('v0.10.3 타이머 UI: 전체화면·조절·사이렌·Wake Lock',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('id="timerBtn"')&&h.includes('⏱️ 타이머'));
+  assert.ok(h.includes('id="timerRoot"')&&h.includes('function openTimer()'));
+  assert.ok(h.includes('data-timer-preset')&&h.includes('data-timer-adjust'));
+  assert.ok(h.includes('id="timerStart"')&&h.includes('id="timerReset"')&&h.includes('id="timerClose"'));
+  assert.ok(h.includes('⏸ 일시정지')&&h.includes('🔕 사이렌 끄기'));
+  assert.ok(h.includes('function startTimerSiren()')&&h.includes('function stopTimerSiren('));
+  assert.ok(h.includes("navigator.wakeLock.request('screen')"));
+  assert.ok(h.includes('L.timerAlertsDue(')&&h.includes('L.timerTickVolume(whole)'));
+  assert.ok(h.includes('if(!timerState.open)openTimer()')); // 닫아둬도 끝나면 다시 열림
+  const timer=h.slice(h.indexOf('/* ===== v0.10.3 공용 타이머'),h.indexOf('var pinState=null;'));
+  assert.ok(!timer.includes('하민')&&!timer.includes('훈련'));}); // 아이 셋 공용
+
+console.log('\nv0.10.3 포함 총 '+pass+'개 테스트 통과');
