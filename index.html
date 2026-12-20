@@ -811,7 +811,7 @@ button.avatar-btn::after{content:'📷';position:absolute;right:-4px;bottom:-4px
 <div id="modalRoot"></div>
 <div id="timerRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
-<script src="logic.js?v=108"></script>
+<script src="logic.js?v=109"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -1191,7 +1191,7 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.8';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.9';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
@@ -2174,7 +2174,7 @@ function vCheck(){
       +missed.map(function(m){return '<div class="check-row"><span class="qtitle">'+esc(m.title)+'</span>'
         +'<span class="check-actions"><button data-missed-carry="'+k.id+':'+esc(m.id)+':in">오늘 넣기</button>'
         +'<button data-missed-carry="'+k.id+':'+esc(m.id)+':out">빼기</button></span></div>'}).join('')+'</div>':'';
-    return '<div class="card" style="border-top:8px solid '+colorOf(k.id)+'">"+kidCardHead(k)+modeBadge
+    return '<div class="card" style="border-top:8px solid '+colorOf(k.id)+'">'+kidCardHead(k)+modeBadge
       +progressBar(done,items.length,colorOf(k.id))+missedHtml+body+kidAdd+parentTools+'</div>';
   }).join('')+'</div>';
   if(parent)html+='<div class="card"><h2>🗂️ 체크 기록</h2><p class="kid-meta">기록은 자동으로 지워지지 않아요. 필요할 때만 직접 지워요.</p>'
