@@ -40,7 +40,7 @@ header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:2px solid 
 .logo{display:flex;align-items:center;gap:10px}
 .logo .mascot{font-size:38px;line-height:1}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
-.logo h1{font-size:26px;color:#2f7a00;font-weight:900;text-shadow:none;opacity:1;-webkit-font-smoothing:antialiased}
+.logo h1{font-size:26px;color:#1f2937;font-weight:900;letter-spacing:-.5px;text-shadow:none;opacity:1;-webkit-font-smoothing:antialiased}
 .sub{color:var(--muted);font-size:15px;font-weight:700}
 .top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);border-bottom-width:4px;
@@ -51,7 +51,7 @@ button.parent{background:var(--purple);color:#fff;border:0;border-bottom:4px sol
   padding:11px 18px;border-radius:16px;font-size:16px;text-transform:uppercase}
 
 /* ---------- 레이아웃 / 카드 ---------- */
-main{width:100%;padding:16px calc(16px + env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));max-width:1100px;margin:auto}
+main{width:100%;padding:16px calc(16px + env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));max-width:1100px;margin:auto}
 .card{background:#fff;border:2px solid var(--line);border-bottom-width:5px;border-radius:24px;
   padding:20px;margin:14px 0}
 .card h2{font-size:24px;margin-bottom:6px}
@@ -133,22 +133,22 @@ button.ghost.red{color:var(--red-d)}
 /* ---------- 하단 내비 ---------- */
 nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;
   border-top:2px solid var(--line);display:flex;justify-content:center;align-items:stretch;gap:4px;
-  padding:4px calc(56px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) 8px}
+  padding:2px calc(56px + env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) 8px}
 nav#tabs button{flex:1;max-width:170px;border:2px solid transparent;background:transparent;
-  border-radius:12px;padding:3px 4px 2px;font-size:12px;line-height:1.15;color:var(--muted);
+  border-radius:12px;padding:1px 4px 0;font-size:12px;line-height:1.1;min-height:0;color:var(--muted);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
-nav#tabs button .tab-icon{font-size:20px;line-height:1.05}
-nav#tabs button .tab-icon svg{width:23px;height:23px}
+nav#tabs button .tab-icon{font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center}
+nav#tabs button .tab-icon svg{width:23px;height:23px;display:block}
 /* 숨김/보이기 토글은 오른쪽 아래 같은 자리에 고정 */
 nav#tabs button#tabsHideBtn{position:fixed;right:calc(10px + env(safe-area-inset-right));
-  bottom:calc(10px + env(safe-area-inset-bottom));z-index:31;flex:0 0 auto;
+  bottom:calc(6px + env(safe-area-inset-bottom));z-index:31;flex:0 0 auto;
   width:38px;height:38px;max-width:38px;padding:0;
   border:2px solid var(--line);border-bottom-width:4px;border-radius:50%;background:#fff;
   font-size:17px;line-height:1;color:var(--muted);
   display:flex;align-items:center;justify-content:center;
   box-shadow:0 2px 8px rgba(0,0,0,.12)}
 #tabsShowBtn{position:fixed;right:calc(10px + env(safe-area-inset-right));
-  bottom:calc(10px + env(safe-area-inset-bottom));z-index:31;width:38px;height:38px;padding:0;
+  bottom:calc(6px + env(safe-area-inset-bottom));z-index:31;width:38px;height:38px;padding:0;
   border:2px solid var(--line);border-bottom-width:4px;border-radius:50%;background:#fff;
   font-size:17px;color:var(--muted);display:none;align-items:center;justify-content:center;
   box-shadow:0 2px 8px rgba(0,0,0,.12)}
@@ -234,7 +234,7 @@ textarea:focus{border-color:var(--blue)}
 
 /* iPad 12.9 가로 (1366x1024) 등 넓은 가로 화면 */
 @media (min-width:1024px) and (orientation:landscape){
-  main{max-width:1366px;padding:18px calc(22px + env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left))}
+  main{max-width:1366px;padding:18px calc(22px + env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left))}
   header{padding:12px 26px}
   .today-layout{grid-template-columns:minmax(360px,5fr) 7fr;align-items:start}
   .kids-grid{grid-template-columns:repeat(3,1fr)}
@@ -242,7 +242,7 @@ textarea:focus{border-color:var(--blue)}
   .msg-grid{grid-template-columns:1fr 1fr;align-items:start}
   .week-grid{grid-template-columns:repeat(7,1fr);align-items:start}
   .month-cell{min-height:118px}
-  nav#tabs button{max-width:190px;font-size:13px;padding:3px 4px 2px}
+  nav#tabs button{max-width:190px;font-size:13px;padding:1px 4px 0}
   nav#tabs button .tab-icon{font-size:22px}
   nav#tabs button .tab-icon svg{width:25px;height:25px}
   .card h2{font-size:26px}
@@ -393,9 +393,12 @@ button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:
   padding:8px 13px;font-size:16px;font-weight:900;color:var(--muted)}
 #settingsBtn[hidden]{display:none!important}
 #settingsBtn.on{background:#d7ffb8;border-color:var(--green);color:var(--green-d)}
-#settingsArea:empty{display:none}
-#settingsArea{padding:12px calc(18px + env(safe-area-inset-right)) 0 calc(18px + env(safe-area-inset-left))}
-#settingsBox{border:3px solid var(--line);border-bottom-width:6px;border-radius:24px;background:#fff;padding:6px 20px 18px;margin:0 auto;max-width:1366px}
+#settingsModalBack{position:fixed;inset:0;z-index:70;background:rgba(60,60,60,.45);display:flex;
+  align-items:center;justify-content:center;padding:20px;overflow:hidden;overscroll-behavior:none}
+#settingsBox{border:3px solid var(--line);border-bottom-width:6px;border-radius:24px;background:#fff;
+  padding:6px 20px 18px;width:100%;max-width:760px;max-height:92dvh;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+body.settings-open{overflow:hidden}
 .settings-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 /* v0.8 구글캘린더 가져오기 */
 .gcal-list{max-height:320px;overflow-y:auto;border:2px solid var(--line);border-radius:16px;padding:8px 12px;margin:8px 0;background:#fff}
@@ -424,7 +427,7 @@ button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:
   /* 부모모드: 한 화면 고정 해제, 페이지 스크롤로 컨트롤 패널 전체 표시 */
   body[data-tab="today"].parent-on{height:auto;overflow:visible}
   body[data-tab="today"].parent-on main{height:auto;overflow:visible;
-    padding:10px calc(18px + env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
+    padding:10px calc(18px + env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
   body[data-tab="today"].parent-on .today-layout{align-items:start}
   body[data-tab="today"].parent-on .kids-grid{height:auto;grid-template-rows:none}
   body[data-tab="today"] .today-layout{flex:1;min-height:0;min-width:0;
@@ -438,8 +441,8 @@ button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:
   body[data-tab="today"] .contact-strip{flex:0 0 auto;margin-bottom:8px;padding:5px 12px}
   body[data-tab="today"] .parent-panel{padding:10px 16px;margin:0 0 8px}
   body[data-tab="today"] .parent-panel .panel-btns button{padding:9px 6px;font-size:15px}
-  body[data-tab="today"] nav#tabs{padding:4px calc(56px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
-  body[data-tab="today"] .tab-icon{height:24px}
+  body[data-tab="today"] nav#tabs{padding:2px calc(56px + env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+  body[data-tab="today"] .tab-icon{height:25px}
 }
 </style></head><body>
 <div id="gate" hidden>
@@ -461,21 +464,20 @@ button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:
     <span class="pill fire" id="streakPill" title="오늘 퀘스트 완료">🔥 0/0</span>
     <span class="pill dollar" id="dollarPill" title="아이들 달러 합계">💵 $0</span>
     <span id="saveState"></span><span id="syncState" title="구글캘린더 자동 동기화"></span>
-    <button class="sound" id="refreshBtn" title="새로고침" aria-label="새로고침">🔄</button>
     <button class="sound" id="soundBtn" title="소리 켜기/끄기" aria-label="소리 켜기 끄기">🔊</button>
     <button class="sound" id="settingsBtn" title="연동·연락처 설정" aria-label="연동·연락처 설정" aria-expanded="false" hidden>⚙️</button>
     <button class="parent" id="parentBtn">부모 모드</button>
   </div>
 </header>
 <div id="parentBanner"></div>
-<div id="settingsArea"></div>
+<div id="settingsModalRoot"></div>
 <main id="view"></main>
 <nav id="tabs"></nav>
 <button id="tabsShowBtn" title="메뉴 보이기" aria-label="하단 메뉴 보이기">⌃</button>
 </div>
 <div id="modalRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
-<script src="logic.js?v=091"></script>
+<script src="logic.js?v=092"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -698,13 +700,11 @@ async function boot(){
     soundOn=!soundOn;localStorage.setItem('fd_sound',soundOn?'on':'off');updateSoundBtn();
     if(soundOn)sndSuccess();
   };
-  $('refreshBtn').onclick=refreshState;
   $('tabsShowBtn').onclick=function(){setTabsHidden(false)};
   applyTabsHidden();
   $('settingsBtn').onclick=function(){
     if(!parent){sndClick();openParentModal();return}
     settingsOpen=!settingsOpen;sndClick();render();
-    if(settingsOpen)$('settingsArea').scrollIntoView({behavior:'smooth',block:'start'});
   };
   $('gate').hidden=false;
   if(!API){$('demoNote').textContent='데모 모드: 서버 주소(?api=)가 없어 이 기기에만 저장됩니다.';}
@@ -740,16 +740,6 @@ async function enter(){
   $('gate').hidden=true;$('app').hidden=false;render();sndSuccess();loadVacation();startGcalAutoSync();
 }
 function updateSoundBtn(){$('soundBtn').textContent=soundOn?'🔊':'🔇'}
-async function refreshState(){
-  if(!API||!state){sndClick();return}
-  showLoading('새로 불러오는 중…');
-  try{
-    var loaded=await apiPost({action:'load',familyCode:familyCode});
-    if(!loaded.ok)throw new Error(loaded.error);
-    state=L.migrateState(loaded.state);version=loaded.version;render();sndSuccess();toastMsg('최신 내용으로 새로고침했어요!','happy');loadVacation();
-  }catch(e){sndError();toastMsg('새로고침 실패: '+e.message,'normal')}
-  hideLoading();
-}
 var saveTimer=null;
 function save(){
   $('saveState').innerHTML='<span class="save-spin"></span>저장 중…';
@@ -811,14 +801,14 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.9.1';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.9.2';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
   var sb=$('settingsBtn');sb.hidden=!parent;sb.classList.toggle('on',settingsOpen);
   sb.setAttribute('aria-expanded',settingsOpen?'true':'false');
   sb.title=settingsOpen?'설정 닫기':'연동·연락처 설정';
-  $('settingsArea').innerHTML=parent&&settingsOpen?settingsHtml():'';
+  renderSettingsModal();
   var banner=$('parentBanner');
   if(parent){banner.className='on';banner.innerHTML=avatarOf(parent,'happy',34)
     +'<span>🎛️ '+esc(member(parent).name)+' 부모모드 켜짐 · 별도 앱이 아니라 이 앱에서 일정·할일·메시지를 컨트롤해요</span>'
@@ -1353,6 +1343,20 @@ function parentPanelHtml(){
     +questSummaryHtml()
     +'</div>';
 }
+function closeSettings(){settingsOpen=false;sndClick();render()}
+function renderSettingsModal(){
+  var root=$('settingsModalRoot');if(!root)return;
+  if(!parent||!settingsOpen){root.innerHTML='';document.body.classList.remove('settings-open');return}
+  var old=$('settingsBox'),scrollTop=old?old.scrollTop:0,saved={};
+  ['vacCodeInput','contact-dad','contact-mom'].forEach(function(id){
+    var el=$(id);if(el&&el.value)saved[id]=el.value;
+  });
+  root.innerHTML='<div id="settingsModalBack"><div role="dialog" aria-modal="true" aria-label="연동·연락처 설정" style="display:contents">'
+    +settingsHtml()+'</div></div>';
+  document.body.classList.add('settings-open');
+  Object.keys(saved).forEach(function(id){var el=$(id);if(el)el.value=saved[id]});
+  var box=$('settingsBox');if(box&&scrollTop)box.scrollTop=scrollTop;
+}
 function settingsHtml(){
   return '<div id="settingsBox"><div class="settings-head"><h2>⚙️ 연동·연락처 설정</h2>'
     +'<button class="icon-btn" id="settingsClose">닫기 ✕</button></div><h3>📅 구글캘린더 가져오기</h3>'
@@ -1373,7 +1377,9 @@ function settingsHtml(){
 }
 function bindSettings(){
   if(!parent||!settingsOpen||!$('settingsBox'))return;
-  $('settingsClose').onclick=function(){settingsOpen=false;sndClick();render()};
+  $('settingsClose').onclick=closeSettings;
+  var back=$('settingsModalBack');
+  if(back)back.onclick=function(e){if(e.target.id==='settingsModalBack')closeSettings()};
   bindGcal();
   $('vacCodeBtn').onclick=async function(){
     var v=$('vacCodeInput').value.trim();if(!v)return;
