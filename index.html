@@ -411,38 +411,65 @@ body.settings-open{overflow:hidden}
 .gcal-who{color:var(--blue-d);font-weight:900}
 .big-supply{font-size:20px;font-weight:800;margin:6px 0}
 .big-supply .who-name{font-weight:900}
-/* 아이패드 가로: 오늘 탭 한 화면(아이모드만). 헤더·탭바 실제 높이만큼 flex로 나눠 겹침·잘림 방지 */
+/* ---------- v0.9.3: 프로필 사진 / 부모 컨트롤 접기 ---------- */
+.avatar-photo{border-radius:50%;object-fit:cover;display:inline-block;vertical-align:middle;background:#fff}
+.avatar.has-photo{overflow:hidden;padding:0}
+.avatar.has-photo .avatar-photo{width:100%;height:100%;display:block}
+.photo-row{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-bottom-width:4px;
+  border-radius:18px;padding:10px 14px;margin:8px 0;background:#fff}
+.photo-row .grow{flex:1;font-size:18px;font-weight:900}
+.photo-row label.act{display:inline-block;cursor:pointer;background:var(--blue);color:#fff;
+  border-bottom:4px solid var(--blue-d);padding:11px 16px;border-radius:16px;font-size:16px;font-weight:800}
+.parent-panel.collapsed{padding-top:10px;padding-bottom:10px}
+.parent-panel.collapsed h2{margin:0}
+/* 아이패드 가로: 모든 탭 한 화면(부모모드 포함). 페이지 스크롤 없이 영역 안에서만 스크롤 */
 @media (min-width:1024px) and (orientation:landscape){
-  body[data-tab="today"]:not(.parent-on){height:100dvh;overflow:hidden}
-  body[data-tab="today"]:not(.parent-on) #app{height:100dvh;display:flex;flex-direction:column}
-  body[data-tab="today"] header{flex:0 0 auto;flex-wrap:nowrap;
-    padding:calc(6px + env(safe-area-inset-top)) calc(22px + env(safe-area-inset-right)) 6px calc(22px + env(safe-area-inset-left))}
-  body[data-tab="today"] .logo h1{font-size:21px}
-  body[data-tab="today"] .top-right{flex-wrap:nowrap}
-  body[data-tab="today"] #parentBanner{flex:0 0 auto;padding:5px 18px;font-size:14px}
-  body[data-tab="today"]:not(.parent-on) main{flex:1 1 auto;min-height:0;overflow:hidden;
-    padding:10px calc(18px + env(safe-area-inset-right)) 8px calc(18px + env(safe-area-inset-left));
-    display:flex;flex-direction:column}
-  body[data-tab="today"]:not(.parent-on) nav#tabs{position:static;flex:0 0 auto}
-  /* 부모모드: 한 화면 고정 해제, 페이지 스크롤로 컨트롤 패널 전체 표시 */
-  body[data-tab="today"].parent-on{height:auto;overflow:visible}
-  body[data-tab="today"].parent-on main{height:auto;overflow:visible;
-    padding:10px calc(18px + env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
-  body[data-tab="today"].parent-on .today-layout{align-items:start}
-  body[data-tab="today"].parent-on .kids-grid{height:auto;grid-template-rows:none}
+  body{height:100dvh;overflow:hidden}
+  #app{height:100dvh;display:flex;flex-direction:column}
+  header{flex:0 0 auto}
+  #parentBanner{flex:0 0 auto;padding:5px 18px;font-size:14px}
+  main{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;
+    padding:10px calc(18px + env(safe-area-inset-right)) 8px calc(18px + env(safe-area-inset-left))}
+  nav#tabs{position:static;flex:0 0 auto}
+  /* 오늘: 연락줄·부모 패널은 필요한 만큼, 일정/아이 카드는 남은 높이 */
+  body[data-tab="today"] .parent-panel{flex:0 1 auto;min-height:0;overflow-y:auto;padding:10px 16px;margin:0 0 8px}
+  body[data-tab="today"] .parent-panel .panel-btns button{padding:9px 6px;font-size:15px}
   body[data-tab="today"] .today-layout{flex:1;min-height:0;min-width:0;
     grid-template-columns:minmax(0,6fr) minmax(0,6fr);align-items:stretch}
   body[data-tab="today"] .today-layout>.card,body[data-tab="today"] .kids-grid .card{
     overflow-y:auto;overflow-x:hidden;min-height:0;min-width:0}
-  body[data-tab="today"] .kids-grid{height:100%;min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr))}
+  body[data-tab="today"] .kids-grid{height:100%;min-height:0;min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr))}
   body[data-tab="today"] .event{font-size:21px;padding:13px 16px;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
   body[data-tab="today"] .card h2{font-size:27px}
   body[data-tab="today"] .kid-meta{font-size:18px}
   body[data-tab="today"] .contact-strip{flex:0 0 auto;margin-bottom:8px;padding:5px 12px}
-  body[data-tab="today"] .parent-panel{padding:10px 16px;margin:0 0 8px}
-  body[data-tab="today"] .parent-panel .panel-btns button{padding:9px 6px;font-size:15px}
   body[data-tab="today"] nav#tabs{padding:2px calc(56px + env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
   body[data-tab="today"] .tab-icon{height:25px}
+  /* 달력: 월 그리드가 남은 높이를 나눠 가져 스크롤 없음 */
+  .cal-card{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;padding:14px 18px}
+  .cal-card h2{font-size:24px}
+  .cal-toggle{margin:4px 0 8px}
+  .cal-toggle button{padding:9px;font-size:18px}
+  .cal-nav{margin-bottom:8px}
+  .cal-nav h3{font-size:22px}
+  .cal-nav .ghost{padding:8px 14px;font-size:15px}
+  .month-grid{flex:1;min-height:0;grid-template-rows:auto repeat(6,minmax(0,1fr));gap:6px}
+  .month-cell{min-height:0;padding:6px 8px}
+  .month-cell .dnum{font-size:17px}
+  .week-grid{flex:1;min-height:0;align-items:stretch}
+  .week-day{overflow-y:auto;min-height:0;padding:10px}
+  .cal-hint{flex:0 0 auto;margin:8px 0 0}
+  /* 메시지: 왼쪽 쓰기, 오른쪽 메시지함(각 칸 안에서만 스크롤) */
+  body[data-tab="msg"] main{display:grid;grid-template-columns:minmax(340px,5fr) minmax(0,7fr);
+    gap:14px;align-items:stretch}
+  body[data-tab="msg"] main>.card{margin:0;overflow-y:auto;min-height:0}
+  body[data-tab="msg"] .msg-grid{min-height:0;height:100%;align-items:stretch}
+  body[data-tab="msg"] .msg-grid .card{overflow-y:auto;min-height:0}
+  body[data-tab="msg"] .pick{padding:10px 8px;font-size:18px}
+  body[data-tab="msg"] .pick-emoji .char svg,body[data-tab="msg"] .pick-emoji .avatar-photo{width:52px!important;height:52px!important}
+  body[data-tab="msg"] textarea{height:72px}
+  /* 방학 등 나머지 탭: 본문 영역 안에서만 스크롤 */
+  body[data-tab="vacation"] main{overflow-y:auto;display:block}
 }
 </style></head><body>
 <div id="gate" hidden>
@@ -477,7 +504,7 @@ body.settings-open{overflow:hidden}
 </div>
 <div id="modalRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
-<script src="logic.js?v=092"></script>
+<script src="logic.js?v=093"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -496,6 +523,8 @@ try{contacts=Object.assign(contacts,JSON.parse(localStorage.getItem('fd_contacts
 function saveContacts(){localStorage.setItem('fd_contacts',JSON.stringify(contacts))}
 var calMode='month',calCursor=new Date(),msgTo='dad',msgFrom=null;
 var settingsOpen=false;
+/* v0.9.3 부모 컨트롤 접기(기기 저장) */
+var panelCollapsed=localStorage.getItem('fd_panel_collapsed')==='1';
 /* v0.8 구글캘린더 가져오기 상태(선택한 캘린더 id만 이 기기에 저장) */
 var gcal={cals:null,sel:{},events:null,checked:{},members:[],range:'month',from:'',to:'',msg:'',busy:false,
   syncing:false,lastSync:localStorage.getItem('fd_gcal_last_sync')||''};
@@ -659,7 +688,14 @@ function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function member(id){return state.members.filter(function(m){return m.id===id})[0]||{name:'가족',color:'#64748b'}}
 function colorOf(id){return PALETTE[id]||member(id).color||'#afafaf'}
-function avatarOf(id,mood,size){return charOf(id,mood||'normal',size||30)}
+function photoOf(id){return state&&state.photos&&L.isPhotoDataUrl(state.photos[id])?state.photos[id]:''}
+function avatarOf(id,mood,size){
+  size=size||30;
+  var p=photoOf(id);
+  if(p)return '<img class="avatar-photo" src="'+p+'" alt="" width="'+size+'" height="'+size+'"'
+    +' style="width:'+size+'px;height:'+size+'px;border:3px solid '+colorOf(id)+'">';
+  return charOf(id,mood||'normal',size);
+}
 function todayStr(offset){var d=new Date();d.setDate(d.getDate()+(offset||0));return L.fmtDate(d)}
 function kids(){return state.members.filter(function(m){return m.role==='kid'})}
 function questStats(kidId){
@@ -801,7 +837,7 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.9.2';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.9.3';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
@@ -855,7 +891,9 @@ function eventList(dateStr){
   }).join('');
 }
 function kidCardHead(k){
-  return '<div class="kid-head"><div class="avatar" style="border-color:'+colorOf(k.id)+'">'+avatarOf(k.id)+'</div>'
+  var photo=photoOf(k.id);
+  return '<div class="kid-head"><div class="avatar'+(photo?' has-photo':'')+'" style="border-color:'+colorOf(k.id)+'">'
+    +(photo?'<img class="avatar-photo" src="'+photo+'" alt="'+esc(k.name)+' 프로필 사진">':avatarOf(k.id))+'</div>'
     +'<div><h3 style="color:'+colorOf(k.id)+'">'+esc(k.name)+'</h3>'
     +'<span class="badge">💵 $'+(vacLinked()?L.vacBalance(vacState,k.id):(state.dollars[k.id]||0))+'</span></div></div>';
 }
@@ -1326,8 +1364,12 @@ function bindGcal(){
 }
 function parentPanelHtml(){
   var unread=state.requests.filter(function(r){return !r.read&&r.status!=='승인'&&r.status!=='거절'}).length;
-  return '<div class="card parent-panel"><div class="panel-head"><h2>🎛️ 부모 컨트롤</h2>'
-    +'<span class="kid-meta">연동·연락처는 위 ⚙️</span></div>'
+  var head='<div class="panel-head"><h2>🎛️ 부모 컨트롤'+(unread?' <span class="unread-dot">'+unread+'</span>':'')+'</h2>'
+    +'<span class="kid-meta">연동·연락처는 위 ⚙️</span>'
+    +'<button class="icon-btn" id="panelToggleBtn" aria-expanded="'+(!panelCollapsed)+'">'
+    +(panelCollapsed?'펼치기 ⌃':'접기 ⌄')+'</button></div>';
+  if(panelCollapsed)return '<div class="card parent-panel collapsed">'+head+'</div>';
+  return '<div class="card parent-panel">'+head
     +'<p class="kid-meta">'+avatarOf(parent,'happy',34)+' <b>'+esc(member(parent).name)+' 부모모드</b> · '
     +'부모 폰용 앱이 따로 있는 게 아니에요. 같은 링크를 부모 폰·패드·컴퓨터에서 열고 PIN으로 부모모드를 켜면 여기서 다 컨트롤해요.</p>'
     +'<div class="panel-btns">'
@@ -1335,6 +1377,7 @@ function parentPanelHtml(){
     +'<button id="panelSupply">🎒 준비물 등록</button>'
     +'<button id="panelQuest">⭐ 할일 추가</button>'
     +'<button id="panelMsg">💌 메시지 답장'+(unread?' ('+unread+')':'')+'</button>'
+    +'<button id="panelPhoto">📷 아이 사진 등록</button>'
     +'<button id="panelPin">🔐 내 PIN 변경</button>'
     +'</div>'
     +'<h3>⚡ 한 줄 빠른 등록</h3>'
@@ -1373,6 +1416,17 @@ function settingsHtml(){
         +(contacts[id]?'<button class="ghost" data-contact-clear="'+id+'">삭제</button>':'')+'</div>'
         +(contacts[id]?'<p class="kid-meta">✅ '+esc(member(id).name)+' 연락처 저장됨: '+esc(L.maskContact(contacts[id]))+'</p>':'');
     }).join('')
+    +'<h3>📷 아이 프로필 사진</h3>'
+    +'<p class="kid-meta">아이 사진을 고르면 작게 줄여서 저장하고, 패드·엄마·아빠 폰 모든 기기에서 동그란 프로필로 보여요. 지우면 기본 캐릭터로 돌아가요.</p>'
+    +kids().map(function(k){
+      var has=!!photoOf(k.id);
+      return '<div class="photo-row">'+avatarOf(k.id,'happy',56)
+        +'<span class="grow" style="color:'+colorOf(k.id)+'">'+esc(k.name)+'</span>'
+        +'<label class="act blue" for="photo-'+k.id+'">📷 '+(has?'사진 바꾸기':'사진 등록')+'</label>'
+        +'<input type="file" id="photo-'+k.id+'" accept="image/*" hidden data-photo-input="'+k.id+'">'
+        +(has?'<button class="ghost" data-photo-clear="'+k.id+'">기본 캐릭터로</button>':'')
+        +'</div>';
+    }).join('')
     +'</div>';
 }
 function bindSettings(){
@@ -1399,13 +1453,55 @@ function bindSettings(){
   document.querySelectorAll('[data-contact-clear]').forEach(function(b){b.onclick=function(){
     contacts[b.dataset.contactClear]='';saveContacts();render();toastMsg('연락처를 지웠어요','normal');
   }});
+  document.querySelectorAll('[data-photo-input]').forEach(function(inp){
+    inp.onchange=function(){handlePhotoFile(inp.dataset.photoInput,inp.files&&inp.files[0]);inp.value=''};
+  });
+  document.querySelectorAll('[data-photo-clear]').forEach(function(b){b.onclick=function(){
+    if(state.photos)delete state.photos[b.dataset.photoClear];
+    save();render();toastMsg(member(b.dataset.photoClear).name+' 기본 캐릭터로 돌아갔어요','normal');
+  }});
+}
+/* v0.9.3 프로필 사진: 정사각형으로 잘라 작게 줄여 state에 저장(모든 기기 공유).
+   백엔드가 시트 셀 저장이라 dataURL 글자 수 상한(L.PHOTO_MAX_CHARS)까지 단계별로 줄인다. */
+function handlePhotoFile(kidId,file){
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var steps=[[256,0.82],[192,0.75],[160,0.7],[128,0.62],[96,0.55]],url='';
+      for(var i=0;i<steps.length;i++){
+        var size=steps[i][0],cv=document.createElement('canvas');
+        cv.width=size;cv.height=size;
+        var side=Math.min(img.width,img.height);
+        cv.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,size,size);
+        url=cv.toDataURL('image/jpeg',steps[i][1]);
+        if(url.length<=L.PHOTO_MAX_CHARS)break;
+      }
+      if(!L.isPhotoDataUrl(url)){sndError();toastMsg('사진을 저장하지 못했어요. 다른 사진을 골라 주세요.','normal');return}
+      state.photos=state.photos||{};
+      state.photos[kidId]=url;
+      save();render();celebrate('📷 '+member(kidId).name+' 프로필 사진 등록했어요!');
+    };
+    img.onerror=function(){sndError();toastMsg('사진을 읽지 못했어요. 다른 사진을 골라 주세요.','normal')};
+    img.src=reader.result;
+  };
+  reader.onerror=function(){sndError();toastMsg('사진을 읽지 못했어요.','normal')};
+  reader.readAsDataURL(file);
 }
 function bindParentPanel(){
-  if(!parent||!$('panelEvent'))return;
+  if(!parent)return;
+  if($('panelToggleBtn'))$('panelToggleBtn').onclick=function(){
+    panelCollapsed=!panelCollapsed;
+    localStorage.setItem('fd_panel_collapsed',panelCollapsed?'1':'0');
+    sndClick();render();
+  };
+  if(!$('panelEvent'))return;
   $('panelEvent').onclick=function(){openEventForm(null,null,todayStr(0))};
   $('panelSupply').onclick=openSupplyForm;
   $('panelQuest').onclick=openQuestForm;
   $('panelMsg').onclick=function(){tab='msg';render();window.scrollTo(0,0)};
+  $('panelPhoto').onclick=function(){settingsOpen=true;sndClick();render()};
   $('panelPin').onclick=function(){
     var who=parent;
     state.settings.parentPinHash[who]='';save();parent=null;settingsOpen=false;render();
@@ -1514,7 +1610,7 @@ function vToday(){
       ans.classList.add('show');
     };
   });
-  if(parent)$('quickBtn').onclick=function(){
+  if(parent&&$('quickBtn'))$('quickBtn').onclick=function(){
     var p=L.parseQuickInput($('quick').value);
     if(!p)return;
     var label=p.type==='shopping'?'장보기: '+p.title:p.type==='supply'?'🎒 준비물: '+member(p.memberId).name+' '+p.date+' '+p.title:'📌 일정: '+member(p.memberId).name+' '+p.date+' '+(p.time||'')+' '+p.title;
@@ -1631,7 +1727,7 @@ function calToggleHtml(){
     +'<button data-calmode="week" class="'+(calMode==='week'?'on':'')+'">🗓️ 주 보기</button></div>';
 }
 function vCalendar(){
-  var html='<div class="card"><h2>🗓️ 달력</h2>'+calToggleHtml();
+  var html='<div class="card cal-card"><h2>🗓️ 달력</h2>'+calToggleHtml();
   if(calMode==='month'){
     var y=calCursor.getFullYear(),mo=calCursor.getMonth();
     var first=new Date(y,mo,1),start=new Date(y,mo,1-first.getDay());
@@ -1652,7 +1748,7 @@ function vCalendar(){
         +(ev.length>3?'<span class="chip more">+'+(ev.length-3)+'개 더</span>':'')
         +'</div>';
     }
-    html+='</div><p class="empty">날짜를 터치하면 그날 일정을 자세히 볼 수 있어요 👆</p>';
+    html+='</div><p class="empty cal-hint">날짜를 터치하면 그날 일정을 자세히 볼 수 있어요 👆</p>';
   }else{
     var base=new Date(calCursor.getFullYear(),calCursor.getMonth(),calCursor.getDate());
     var sun=new Date(base);sun.setDate(base.getDate()-base.getDay());

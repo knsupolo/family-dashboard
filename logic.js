@@ -25,6 +25,7 @@
         { id: 's6', name: '스크린야구', price: 150 }
       ],
       savings: [],
+      photos: {}, // kidId -> 작은 dataURL 프로필 사진 (v0.9.3, 모든 기기 공유)
       settings: { parentPinHash: { dad: '', mom: '' } }
     };
   }
@@ -147,6 +148,13 @@
     return ev;
   }
   // 옛 state 안전 마이그레이션: 없는 필드만 채우고 기존 데이터는 지우지 않는다.
+  // v0.9.3 프로필 사진: dataURL만 허용. 백엔드가 시트 셀(5만자 제한) 저장이라
+  // 사진 1장 글자 수 상한을 둬서 state 전체가 셀 제한을 넘지 않게 한다.
+  var PHOTO_MAX_CHARS = 12000;
+  function isPhotoDataUrl(v) {
+    return typeof v === 'string' && v.length <= PHOTO_MAX_CHARS * 2 &&
+      /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+  }
   function migrateState(s) {
     if (!s || typeof s !== 'object') return defaultState();
     var d = defaultState();
@@ -162,6 +170,10 @@
     if (!s.settings || typeof s.settings !== 'object') s.settings = d.settings;
     if (!s.settings.parentPinHash) s.settings.parentPinHash = { dad: '', mom: '' };
     if (!Array.isArray(s.gcalTombstones)) s.gcalTombstones = [];
+    if (!s.photos || typeof s.photos !== 'object' || Array.isArray(s.photos)) s.photos = {};
+    Object.keys(s.photos).forEach(function (k) {
+      if (!isPhotoDataUrl(s.photos[k])) delete s.photos[k];
+    });
     s.events.forEach(function (e) {
       if (!e.repeat) e.repeat = 'none';
       if (e.repeatUntil === undefined) e.repeatUntil = '';
@@ -502,7 +514,7 @@
     return { events: events, added: added, updated: updated, removed: removed,
              changed: added + updated + removed > 0 };
   }
-  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent, gcalAutoMembers: gcalAutoMembers, gcalIsExcluded: gcalIsExcluded, gcalIdentityKey: gcalIdentityKey, gcalSyncMerge: gcalSyncMerge, FAMILY_ALL: FAMILY_ALL };
+  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent, gcalAutoMembers: gcalAutoMembers, gcalIsExcluded: gcalIsExcluded, gcalIdentityKey: gcalIdentityKey, gcalSyncMerge: gcalSyncMerge, FAMILY_ALL: FAMILY_ALL, isPhotoDataUrl: isPhotoDataUrl, PHOTO_MAX_CHARS: PHOTO_MAX_CHARS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FamilyLogic = api;
 })(typeof window !== 'undefined' ? window : this);
