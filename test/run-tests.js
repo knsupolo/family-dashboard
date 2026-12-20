@@ -403,7 +403,7 @@ ok('v0.9 UI: 작은 하단 메뉴·숨김 토글·자동 동기화·버전',()=>
   assert.ok(h.includes('gcalWhoHtml(g)')); // 미리보기 자동 참여자
   assert.ok(h.includes('memberManual=true')); // 수동 수정 보호 표시
   assert.ok(h.includes('gcalTombstones'));
-  assert.ok(h.includes('v0.10.3')&&h.includes('logic.js?v=103'));
+  assert.ok(h.includes('logic.js?v=108'));
   assert.ok(!h.includes('data-gcal-member')); // 전역 참여자 선택 제거
 });
 console.log('\nv0.9.0 포함 총 '+pass+'개 테스트 통과');
@@ -463,7 +463,7 @@ ok('v0.9.1 UI: 토글 같은 자리·세로 중앙·버전',()=>{
   assert.ok(h.includes('flex-direction:column;align-items:center;justify-content:center'));
   // 미리보기에서도 가족 아닌 생일 제외
   assert.ok(h.includes('gcalIsExcluded(g.title)')&&h.includes('가족 아님 · 제외'));
-  assert.ok(h.includes('v0.10.3')&&h.includes('logic.js?v=103'));});
+  assert.ok(h.includes('logic.js?v=108'));});
 console.log('\nv0.9.1 포함 총 '+pass+'개 테스트 통과');
 
 /* v0.9.2 실기기 사진 피드백: 얇은 하단 메뉴 / 진한 제목 / 새로고침 제거 / 설정 팝업 */
@@ -485,7 +485,7 @@ ok('v0.9.2 UI: 얇은 메뉴·진한 제목·새로고침 제거·설정 팝업�
   assert.ok(h.includes("e.target.id==='settingsModalBack'"));
   assert.ok(h.includes("$('settingsClose').onclick=closeSettings"));
   assert.ok(h.includes('max-height:92dvh;overflow-y:auto'));
-  assert.ok(h.includes('v0.10.3')&&h.includes('logic.js?v=103'));});
+  assert.ok(h.includes('logic.js?v=108'));});
 console.log('\nv0.9.2 포함 총 '+pass+'개 테스트 통과');
 
 /* v0.9.3: 부모 컨트롤 접기 / 모든 탭 한 화면 / 아이 프로필 사진 */
@@ -536,13 +536,13 @@ ok('v0.9.3 UI: 컨트롤 접기·한 화면·사진 등록·버전',()=>{
   assert.ok(h.includes('body[data-tab="msg"] main{display:grid'));
   assert.ok(!h.includes('body[data-tab="today"] .kids-grid{height:100%')); // 카드 내부 스크롤 제거(v0.10.2)
   assert.ok(h.includes('class="card cal-card"'));
-  // 프로필 사진: 설정에서 등록/삭제, 동그란 표시, 축소 저장
-  assert.ok(h.includes('📷 아이 프로필 사진')&&h.includes('data-photo-input'));
+  // 프로필 사진: 카드 아이콘에서 변경(v0.10.5), 동그란 표시, 축소 저장
+  assert.ok(h.includes('data-photo-change')&&h.includes('data-photo-input'));
   assert.ok(h.includes('data-photo-clear')&&h.includes('기본 캐릭터로'));
   assert.ok(h.includes('handlePhotoFile')&&h.includes('L.PHOTO_MAX_CHARS'));
   assert.ok(h.includes('avatar-photo')&&h.includes('border-radius:50%'));
-  assert.ok(!h.includes('id="panelPhoto"')); // 사진 등록은 설정 하단에만(v0.10.3)
-  assert.ok(h.includes('v0.10.3')&&h.includes('logic.js?v=103'));});
+  assert.ok(!h.includes('id="panelPhoto"')); // 사진 변경은 카드 아이콘에서만(v0.10.5)
+  assert.ok(h.includes('logic.js?v=108'));});
 
 /* v0.10.0: 메뉴 개편 / 아이별 체크리스트 */
 ok('v0.10 체크 항목: 고정·요일·오늘만·자동 준비물',()=>{
@@ -578,7 +578,7 @@ ok('v0.10 UI: 메뉴 오늘/일정/체크/메시지·체크 탭·달러 숨김',
   assert.ok(h.includes('data-check-toggle')&&h.includes('data-vac-grade'));
   assert.ok(h.includes("id=\"checkRecordsDel\"")&&h.includes('자동으로 지워지지 않아요'));
   assert.ok(h.includes("$('dollarPill').style.display=parent?'':'none'"));
-  assert.ok(h.includes('v0.10.3')&&h.includes('logic.js?v=103'));});
+  assert.ok(h.includes('logic.js?v=108'));});
 
 /* v0.10.2: 기기별 UI (패드 한 화면 / 아이폰 세로·가로) */
 ok('v0.10.2 UI: 패드 높이 조건·폰 규칙·버전',()=>{
@@ -598,7 +598,7 @@ ok('v0.10.2 UI: 패드 높이 조건·폰 규칙·버전',()=>{
   assert.ok(h.includes('.check-grid{grid-template-columns:minmax(0,1fr)}'));
   assert.ok(h.includes('.check-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}'));
   assert.ok(h.includes('nav#tabs{position:fixed;padding:2px calc(52px'));
-  assert.ok(h.includes('v0.10.3')&&h.includes('logic.js?v=103'));});
+  assert.ok(h.includes('logic.js?v=108'));});
 
 /* v0.10.2: 실기기 피드백 6건 */
 ok('v0.10.2 월 달력 주 수: 현재 달만',()=>{
@@ -624,7 +624,7 @@ ok('v0.10.2 체크 상태 순환·스케줄 자동·방학 판정',()=>{
   assert.strictEqual(L.cycleCheckRecord(st,'kid1','2026-12-20','a'),'etc');
   assert.strictEqual(L.cycleCheckRecord(st,'kid1','2026-12-20','a'),'');
   st.events=[{id:'e1',memberIds:['kid1'],date:'2026-12-21',time:'18:30',title:'배드민턴',supply:'라켓',repeat:'none',exceptions:[]}];
-  const items=L.checkItemsForDate(st,'kid1','2026-12-21');
+  const items=L.checkItemsForDate(st,'kid1','2026-12-21').filter(i=>i.auto); // v0.10.8 기본 항목 제외
   assert.strictEqual(items.length,1);
   assert.ok(items[0].title.includes('배드민턴')&&items[0].title.includes('라켓')&&items[0].slot==='저녁');
   assert.strictEqual(L.isVacationDay({kid1:{start:'2027-01-11',end:'2027-02-28'}},'kid1','2026-12-20'),false);
@@ -652,11 +652,11 @@ ok('v0.10.3 부모 컨트롤: PIN 변경+현황만, 기능은 각 탭에',()=>{
   assert.ok(h.includes('id="calAddBtn"')&&h.includes('id="dateAddBtn"'));
   assert.ok(h.includes('data-supply-add')&&h.includes('내일 준비물 등록'));
   assert.ok(h.includes("date:todayStr(1),title:t")); // 내일 날짜로 저장
-  // 할일 추가는 체크 탭, 메시지 답장은 메시지 탭, 사진은 설정 하단
+  // 할일 추가는 체크 탭, 메시지 답장은 메시지 탭, 사진은 카드 아이콘(v0.10.5)
   assert.ok(h.includes('data-check-add')&&h.includes('data-kid-check-add'));
   assert.ok(h.includes('data-reply'));
   const settings=h.slice(h.indexOf('function settingsHtml()'),h.indexOf('function bindSettings()'));
-  assert.ok(settings.includes('📷 아이 프로필 사진')&&settings.includes('data-photo-input'));});
+  assert.ok(!settings.includes('아이 프로필 사진')&&!settings.includes('data-photo-input'));});
 ok('v0.10.3 일정 폼 날짜 칸 겹침 방지',()=>{
   const h=fs.readFileSync(__dirname+'/../index.html','utf8');
   assert.ok(h.includes('.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))'));
@@ -672,7 +672,7 @@ ok('v0.10.3 가족 코드·PIN 키패드 소리+눌림',()=>{
   assert.ok(h.includes("if(k==='확인'){sndClick();submitPin();return}"));});
 ok('v0.10.3 타이머 프리셋·알림 지점·카운트다운 볼륨',()=>{
   assert.deepStrictEqual(L.TIMER_PRESETS.map(p=>[p.label,p.seconds]),
-    [['공부',1800],['숙제',1200],['정리',600],['독서',1200],['TV',1800],['게임',1800],['양치',210]]);
+    [['제로',0],['공부',1800],['숙제',1200],['정리',600],['독서',1200],['TV',1800],['게임',1800],['양치',210]]);
   assert.strictEqual(L.formatTimer(210),'03:30');
   assert.strictEqual(L.formatTimer(1800),'30:00');
   assert.strictEqual(L.formatTimerLabel(210),'3분 30초');
@@ -685,18 +685,109 @@ ok('v0.10.3 타이머 프리셋·알림 지점·카운트다운 볼륨',()=>{
   assert.strictEqual(L.timerTickVolume(11),0);
   assert.strictEqual(L.clampTimerSeconds(10),30);
   assert.strictEqual(L.clampTimerSeconds(99999),180*60);});
-ok('v0.10.3 타이머 UI: 전체화면·조절·사이렌·Wake Lock',()=>{
+ok('v0.10.4 아이별 타이머 3개 동시·독립·사이렌 3분 자동 멈춤',()=>{
   const h=fs.readFileSync(__dirname+'/../index.html','utf8');
   assert.ok(h.includes('id="timerBtn"')&&h.includes('⏱️ 타이머'));
-  assert.ok(h.includes('id="timerRoot"')&&h.includes('function openTimer()'));
+  assert.ok(h.includes("var timerKids=['kid1','kid2','haeun']"));
+  assert.ok(h.includes('function timerCardHtml(id)')&&h.includes('timer-grid'));
   assert.ok(h.includes('data-timer-preset')&&h.includes('data-timer-adjust'));
-  assert.ok(h.includes('id="timerStart"')&&h.includes('id="timerReset"')&&h.includes('id="timerClose"'));
+  assert.ok(h.includes("'timerStart-'+id")&&h.includes("'timerReset-'+id"));
   assert.ok(h.includes('⏸ 일시정지')&&h.includes('🔕 사이렌 끄기'));
-  assert.ok(h.includes('function startTimerSiren()')&&h.includes('function stopTimerSiren('));
+  assert.ok(h.includes('function startTimerSiren(id)')&&h.includes('function clearTimerSiren(t)'));
+  assert.ok(h.includes('TIMER_SIREN_AUTO_STOP_MS=3*60*1000'));
+  assert.ok(h.includes('setTimeout(function(){clearTimerSiren(t)},TIMER_SIREN_AUTO_STOP_MS)'));
+  assert.ok(h.includes('timer-done-banner')&&h.includes('시간 끝!'));
   assert.ok(h.includes("navigator.wakeLock.request('screen')"));
   assert.ok(h.includes('L.timerAlertsDue(')&&h.includes('L.timerTickVolume(whole)'));
-  assert.ok(h.includes('if(!timerState.open)openTimer()')); // 닫아둬도 끝나면 다시 열림
-  const timer=h.slice(h.indexOf('/* ===== v0.10.3 공용 타이머'),h.indexOf('var pinState=null;'));
-  assert.ok(!timer.includes('하민')&&!timer.includes('훈련'));}); // 아이 셋 공용
+  assert.ok(h.includes('if(!timerUI.open)openTimer()')); // 닫아둬도 끝나면 다시 열림
+  assert.ok(h.includes('grid-template-columns:repeat(3,minmax(0,1fr))')); // 패드 가로 3개 나란히
+  assert.ok(h.includes('.timer-grid{grid-template-columns:minmax(0,1fr)}')); // 폰 세로 나열
+  assert.ok(h.includes('· v0.10.8'));});
 
-console.log('\nv0.10.3 포함 총 '+pass+'개 테스트 통과');
+ok('v0.10.5 프로필 아이콘 변경·설정 영역 삭제·PIN 요구',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('data-photo-change')&&h.includes('function openPhotoModal(kidId)'));
+  assert.ok(h.includes('pendingPhotoKid')&&h.includes('openParentModal()'));
+  assert.ok(h.includes('data-photo-clear')&&h.includes('기본 캐릭터로'));
+  const settings=h.slice(h.indexOf('function settingsHtml()'),h.indexOf('function bindSettings()'));
+  assert.ok(!settings.includes('photo-row')&&!settings.includes('data-photo'));});
+ok('v0.10.5 타이머 전체 제어·하단 정보',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('id="timerAllStart"')&&h.includes('전체 시작'));
+  assert.ok(h.includes('id="timerAllPause"')&&h.includes('전체 일시정지'));
+  assert.ok(h.includes('id="timerAllReset"')&&h.includes('전체 리셋'));
+  assert.ok(h.includes('function timerAllStart()')&&h.includes('function timerAllPause()')&&h.includes('function timerAllReset()'));
+  assert.ok(h.includes('timer-info-bar')&&h.includes('오늘 일정'));
+  assert.ok(h.includes('timer-card-info')&&h.includes('오늘 체크')&&h.includes('다음 일정'));});
+ok('v0.10.5 타이머 항목 시간 설정·추가·서버 저장',()=>{
+  const st=L.migrateState({members:L.defaultState().members}); // 옛 state
+  assert.deepStrictEqual(st.timerPresets.map(p=>p.label),['제로','공부','숙제','정리','독서','TV','게임','양치']);
+  const up=L.updateTimerPreset(st,'study',{seconds:25*60,label:'공부'});
+  assert.strictEqual(up.seconds,1500);
+  const added=L.addTimerPreset(st,{label:'피아노',icon:'🎹',seconds:15*60},'piano');
+  assert.strictEqual(added.id,'piano');assert.strictEqual(st.timerPresets.length,9);
+  assert.strictEqual(L.removeTimerPreset(st,'piano'),true);
+  assert.strictEqual(L.sanitizeTimerPresets([{id:'x',label:'',seconds:60}]).length,8); // 빈 항목은 기본값(제로 포함)
+  assert.strictEqual(L.sanitizeTimerPresets([{id:'a',label:'양치',seconds:5}])[1].seconds,30); // 최소 30초(제로 다음)
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('id="timerEditBtn"')&&h.includes('항목 설정'));
+  assert.ok(h.includes('data-tpe-save')&&h.includes('data-tpe-del')&&h.includes('id="tpeAdd"'));
+  assert.ok(h.includes('L.updateTimerPreset(state')&&h.includes('L.addTimerPreset(state'));
+  assert.ok(h.includes('timerPresets().map'));}); // 아이 화면은 저장된 항목 표시
+
+ok('v0.10.6 타이머 음성 안내·화재경보기 소리',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('function speakTimerAlert(id,at)'));
+  assert.ok(h.includes('speechSynthesis')&&h.includes("u.lang='ko-KR'"));
+  assert.ok(h.includes("member(id).name+', '+L.formatTimerLabel(at)+' 남았어요.'"));
+  assert.ok(h.includes('speakTimerAlert(id,at);')); // 10·5·1분 전 알림이 음성으로
+  assert.ok(h.includes('u.onerror=function(){timerAlertChime(at)}')); // 음성 불가 시 차임 대체
+  assert.ok(h.includes('function primeTimerVoice()')); // iOS 제스처에서 음성 준비
+  assert.ok(h.includes('L.timerTickVolume(whole)')); // 마지막 10초 카운트 소리 유지
+  assert.ok(h.includes('화재경보기 소리')&&h.includes("osc.type='square'"));
+  assert.ok(h.includes("lfo.type='square'")&&h.includes('lfo.frequency.value=1.25'));
+  assert.ok(h.includes('TIMER_SIREN_AUTO_STOP_MS=3*60*1000')); // 3분 자동 멈춤 유지
+  assert.ok(h.includes('🔕 사이렌 끄기'));}); // 끄기 버튼 유지
+
+ok('v0.10.7 타이머 제로·리셋 초기화 0:00',()=>{
+  assert.strictEqual(L.clampTimerSeconds(0),0);
+  assert.strictEqual(L.formatTimer(0),'00:00');
+  assert.strictEqual(L.formatTimerLabel(0),'0분');
+  const st=L.migrateState({members:L.defaultState().members,timerPresets:[{id:'study',label:'공부',seconds:1800}]});
+  assert.deepStrictEqual(st.timerPresets[0],{id:'zero',label:'제로',icon:'0️⃣',seconds:0}); // 옛 데이터에도 제로 자동 추가
+  assert.strictEqual(L.removeTimerPreset(st,'zero'),false); // 제로 삭제 불가
+  assert.strictEqual(L.updateTimerPreset(st,'zero',{seconds:600,label:'바꿈'}).seconds,0); // 제로 고정
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes("t.presetId='zero';t.total=0;t.remaining=0")); // 리셋·사이렌 끄기 후 0:00
+  assert.ok(h.includes('제로예요. 시간을 먼저 골라줘')); // 0:00에서 시작 방지
+  assert.ok(h.includes('초기화 기준이라 고정이에요')); // 항목 설정에서 제로 보호
+  assert.ok(h.includes('· v0.10.8')&&h.includes('logic.js?v=108'));});
+
+
+
+ok('v0.10.8 기본 체크 항목·30분·순서·없음/완료·내일 넣기빼기',()=>{
+  const st=L.migrateState({members:L.defaultState().members});
+  assert.deepStrictEqual(L.checkItemsForDate(st,'kid1','2026-12-21').map(i=>i.title),
+    ['학교숙제','각 학원 숙제','독서','영어과외 숙제','수학과외 숙제']);
+  assert.deepStrictEqual(L.checkItemsForDate(st,'kid2','2026-12-21').map(i=>i.title),
+    ['학교숙제','각 학원 숙제','독서','듀오링고']);
+  assert.ok(L.checkItemsForDate(st,'haeun','2026-12-21').every(i=>i.minutes===30));
+  const n=st.checkItems.length; L.migrateState(st); assert.strictEqual(st.checkItems.length,n); // 중복 심기 없음
+  L.setCheckStatus(st,'kid1','2026-12-20','def-kid1-school','done');
+  L.setCheckStatus(st,'kid1','2026-12-20','def-kid1-academy','none');
+  assert.deepStrictEqual(L.missedCheckItems(st,'kid1','2026-12-20').map(i=>i.title),
+    ['독서','영어과외 숙제','수학과외 숙제']);
+  L.carryCheckItem(st,'kid1','2026-12-20','2026-12-21','def-kid1-read',true);
+  assert.strictEqual(L.checkItemsForDate(st,'kid1','2026-12-21').filter(i=>i.title==='독서')[0].missedYesterday,true);
+  L.carryCheckItem(st,'kid1','2026-12-20','2026-12-21','def-kid1-read',false);
+  assert.strictEqual(L.checkItemsForDate(st,'kid1','2026-12-21').filter(i=>i.title==='독서')[0].missedYesterday,false);
+  assert.strictEqual(L.moveCheckItem(st,'kid1','def-kid1-read',-1),true);
+  assert.strictEqual(L.checkItemsForDate(st,'kid1','2026-12-21')[1].title,'독서');
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('data-check-status')&&h.includes('data-check-move')&&h.includes('data-check-carry'));
+  assert.ok(h.includes('data-missed-carry')&&h.includes('어제 안 한 것'));
+  assert.ok(h.includes('data-check-timer')&&h.includes('⏱ '));
+  assert.ok(h.includes('html,body{height:100dvh;overflow:hidden}')); // 패드 페이지 스크롤 차단·하단바 고정
+  assert.ok(h.includes('body[data-tab="schedule"] main{display:flex;flex-direction:column}'));
+  assert.ok(h.includes('· v0.10.8')&&h.includes('logic.js?v=108'));});
+console.log('\nv0.10.8 포함 총 '+pass+'개 테스트 통과');
