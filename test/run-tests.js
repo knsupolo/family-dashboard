@@ -379,7 +379,65 @@ ok('v0.9 UI: 작은 하단 메뉴·숨김 토글·자동 동기화·버전',()=>
   assert.ok(h.includes('gcalWhoHtml(g)')); // 미리보기 자동 참여자
   assert.ok(h.includes('memberManual=true')); // 수동 수정 보호 표시
   assert.ok(h.includes('gcalTombstones'));
-  assert.ok(h.includes('v0.9.0')&&h.includes('logic.js?v=090'));
+  assert.ok(h.includes('v0.9.1')&&h.includes('logic.js?v=091'));
   assert.ok(!h.includes('data-gcal-member')); // 전역 참여자 선택 제거
 });
 console.log('\nv0.9.0 포함 총 '+pass+'개 테스트 통과');
+
+/* v0.9.1 실기기 피드백: 토글 위치·중앙 정렬 / 구글 중심 동기화 */
+ok('v0.9.1 가족 아닌 생일 제외 판정',()=>{
+  assert.strictEqual(L.gcalIsExcluded('김인영님의 생일'),true);
+  assert.strictEqual(L.gcalIsExcluded('김재현 생일'),true);
+  assert.strictEqual(L.gcalIsExcluded('하민 생일'),false);
+  assert.strictEqual(L.gcalIsExcluded('와이프 생일'),false);
+  assert.strictEqual(L.gcalIsExcluded('아버지 생일'),false);
+  assert.strictEqual(L.gcalIsExcluded('장모님 생일'),false);
+  assert.strictEqual(L.gcalIsExcluded('하준 축구'),false);});
+ok('v0.9.1 동기화: 제외 생일·미선택 캘린더·옛 가져오기 정리',()=>{
+  const g=(id,cal,title,start)=>({id,calendarId:cal,calendarName:cal,title,start,
+    end:start,allDay:false,location:'',description:''});
+  const manual={id:'m1',memberId:'kid1',memberIds:['kid1'],date:'2026-12-23',time:'',
+    title:'직접 만든 일정',repeat:'none',repeatDays:[],repeatUntil:'',exceptions:[]};
+  // 이미 들어와 있는 친구 생일 (가족 캘린더에서 온 것처럼)
+  const friendBday=L.gcalToDashEvent(g('fb','fam','김인영님의 생일','2026-12-23'),['dad'],'g-friend');
+  // 선택되지 않은 기본 캘린더에서 예전에 가져온 방송댄스 (구글에서는 삭제됨)
+  const dance=L.gcalToDashEvent(g('dc','primary','하은이 방송댄스','2026-12-26T11:00'),['haeun'],'g-dance');
+  // sourceKey/calendarId 없는 옛 가져오기: 구글에 같은 일정이 있어 갱신돼야 함
+  const legacy={id:'g-legacy',memberId:'dad',memberIds:['dad'],date:'2026-12-26',time:'10:00',
+    title:'하준 축구',repeat:'none',repeatDays:[],repeatUntil:'',exceptions:[],source:'gcal'};
+  // 옛 가져오기 반복 일정: 구글에 없음 -> 제거
+  const legacyRepeat={id:'g-legacy-rep',memberId:'haeun',memberIds:['haeun'],date:'2026-08-01',time:'11:00',
+    title:'하은 방송댄스',repeat:'weekly',repeatDays:[6],repeatUntil:'',exceptions:[],source:'gcal'};
+  // 옛 가져오기 단건: 구글에 없음 -> 제거
+  const legacyGone={id:'g-legacy-gone',memberId:'dad',memberIds:['dad'],date:'2026-12-27',time:'09:00',
+    title:'사라진 일정',repeat:'none',repeatDays:[],repeatUntil:'',exceptions:[],source:'gcal',calendarName:'가족'};
+  const res=L.gcalSyncMerge([manual,friendBday,dance,legacy,legacyRepeat,legacyGone],
+    [g('fb','fam','김인영님의 생일','2026-12-23'),
+     g('s1','fam','하준 축구','2026-12-26T10:00'),
+     g('hb','fam','하민 생일','2027-03-03')],
+    {from:'2026-12-20',to:'2027-03-20',calendarIds:['fam'],newId:(x,n)=>'g-new-'+n});
+  const byId={};res.events.forEach(e=>byId[e.id]=e);
+  assert.ok(byId['m1']); // 직접 만든 수동 일정 유지
+  assert.ok(!byId['g-friend']); // 친구 생일 기존 것도 제거, 다시 안 들어옴
+  assert.ok(!byId['g-dance']); // 미선택 캘린더 일정 제거
+  assert.ok(!byId['g-legacy-rep']); // 반복 옛 가져오기 제거
+  assert.ok(!byId['g-legacy-gone']); // 구글에 없는 옛 가져오기 제거
+  assert.ok(byId['g-legacy']); // 제목+날짜+시간 매칭으로 유지·갱신
+  assert.strictEqual(byId['g-legacy'].calendarId,'fam');
+  assert.ok(byId['g-legacy'].sourceKey.includes('s1'));
+  assert.deepStrictEqual(byId['g-legacy'].memberIds,['kid2']);
+  assert.strictEqual(res.added,1); // 하민 생일만 추가
+  assert.ok(res.events.some(e=>e.title==='하민 생일'));});
+ok('v0.9.1 UI: 토글 같은 자리·세로 중앙·버전',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  // 숨김/보이기 토글 모두 오른쪽 아래 같은 고정 위치·크기
+  assert.ok(h.includes('nav#tabs button#tabsHideBtn{position:fixed;right:calc(10px + env(safe-area-inset-right))'));
+  assert.ok(h.includes('#tabsShowBtn{position:fixed;right:calc(10px + env(safe-area-inset-right))'));
+  assert.ok((h.match(/bottom:calc\(10px \+ env\(safe-area-inset-bottom\)\)/g)||[]).length>=2);
+  // 메뉴 버튼 아이콘+글자 세로 중앙
+  assert.ok(h.includes('align-items:stretch'));
+  assert.ok(h.includes('flex-direction:column;align-items:center;justify-content:center'));
+  // 미리보기에서도 가족 아닌 생일 제외
+  assert.ok(h.includes('gcalIsExcluded(g.title)')&&h.includes('가족 아님 · 제외'));
+  assert.ok(h.includes('v0.9.1')&&h.includes('logic.js?v=091'));});
+console.log('\nv0.9.1 포함 총 '+pass+'개 테스트 통과');
