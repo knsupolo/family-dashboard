@@ -223,7 +223,13 @@ textarea:focus{border-color:var(--blue)}
   padding:2px 7px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip.more{background:var(--muted)}
 .week-grid{display:grid;grid-template-columns:1fr;gap:10px}
-.week-day{border:2px solid var(--line);border-bottom-width:4px;border-radius:18px;padding:12px;background:#fff}
+.week-day{border:2px solid var(--line);border-bottom-width:4px;border-radius:18px;padding:12px;background:#fff;
+  display:flex;align-items:flex-start;gap:14px}
+.week-day .day-head{flex:0 0 118px;margin-top:0!important;font-size:19px}
+.week-events{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.week-events .event{margin:0;flex:0 1 auto;max-width:100%}
+.week-events .empty-char{display:flex;align-items:center;gap:10px}
+.week-events .empty-char p{margin:0}
 .week-day.today{border-color:var(--green);background:#f0ffe0}
 .today-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;width:100%;min-width:0}
 .today-layout>.card{margin:0}
@@ -240,7 +246,6 @@ textarea:focus{border-color:var(--blue)}
   .kids-grid{grid-template-columns:repeat(3,1fr)}
   .grid{grid-template-columns:repeat(3,1fr)}
   .msg-grid{grid-template-columns:1fr 1fr;align-items:start}
-  .week-grid{grid-template-columns:repeat(7,1fr);align-items:start}
   .month-cell{min-height:118px}
   nav#tabs button{max-width:190px;font-size:13px;padding:1px 4px 0}
   nav#tabs button .tab-icon{font-size:22px}
@@ -424,21 +429,21 @@ body.settings-open{overflow:hidden}
 .parent-panel.collapsed h2{margin:0}
 /* 아이패드 가로: 모든 탭 한 화면(부모모드 포함). 페이지 스크롤 없이 영역 안에서만 스크롤 */
 @media (min-width:1024px) and (min-height:700px) and (orientation:landscape){
-  body{height:100dvh;overflow:hidden}
-  #app{height:100dvh;display:flex;flex-direction:column}
+  body{height:auto;overflow-y:auto}
+  #app{min-height:100dvh;display:flex;flex-direction:column}
   header{flex:0 0 auto}
   #parentBanner{flex:0 0 auto;padding:5px 18px;font-size:14px}
-  main{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;
+  main{flex:1 1 auto;min-height:0;overflow:visible;display:flex;flex-direction:column;
     padding:10px calc(18px + env(safe-area-inset-right)) 8px calc(18px + env(safe-area-inset-left))}
   nav#tabs{position:static;flex:0 0 auto}
   /* 오늘: 연락줄·부모 패널은 필요한 만큼, 일정/아이 카드는 남은 높이 */
-  body[data-tab="today"] .parent-panel{flex:0 1 auto;min-height:0;overflow-y:auto;padding:10px 16px;margin:0 0 8px}
+  body[data-tab="today"] .parent-panel{flex:0 1 auto;min-height:0;overflow:visible;padding:10px 16px;margin:0 0 8px}
   body[data-tab="today"] .parent-panel .panel-btns button{padding:9px 6px;font-size:15px}
   body[data-tab="today"] .today-layout{flex:1;min-height:0;min-width:0;
     grid-template-columns:minmax(0,6fr) minmax(0,6fr);align-items:stretch}
   body[data-tab="today"] .today-layout>.card,body[data-tab="today"] .kids-grid .card{
-    overflow-y:auto;overflow-x:hidden;min-height:0;min-width:0}
-  body[data-tab="today"] .kids-grid{height:100%;min-height:0;min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr))}
+    overflow:visible;min-height:0;min-width:0}
+  body[data-tab="today"] .kids-grid{min-height:0;min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr))}
   body[data-tab="today"] .event{font-size:21px;padding:13px 16px;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
   body[data-tab="today"] .card h2{font-size:27px}
   body[data-tab="today"] .kid-meta{font-size:18px}
@@ -453,18 +458,18 @@ body.settings-open{overflow:hidden}
   .cal-nav{margin-bottom:8px}
   .cal-nav h3{font-size:22px}
   .cal-nav .ghost{padding:8px 14px;font-size:15px}
-  .month-grid{flex:1;min-height:0;grid-template-rows:auto repeat(6,minmax(0,1fr));gap:6px}
+  .month-grid{flex:1;min-height:0;gap:8px} /* 행 수는 현재 달 주 수만큼 인라인 지정(v0.10.2) */
   .month-cell{min-height:0;padding:6px 8px}
   .month-cell .dnum{font-size:17px}
-  .week-grid{flex:1;min-height:0;align-items:stretch}
-  .week-day{overflow-y:auto;min-height:0;padding:10px}
+  .week-grid{flex:1;min-height:0;align-content:stretch}
+  .week-day{overflow:visible;min-height:0;padding:10px 14px;align-items:center}
   .cal-hint{flex:0 0 auto;margin:8px 0 0}
   /* 메시지: 왼쪽 쓰기, 오른쪽 메시지함(각 칸 안에서만 스크롤) */
   body[data-tab="msg"] main{display:grid;grid-template-columns:minmax(340px,5fr) minmax(0,7fr);
     gap:14px;align-items:stretch}
-  body[data-tab="msg"] main>.card{margin:0;overflow-y:auto;min-height:0}
+  body[data-tab="msg"] main>.card{margin:0;overflow:visible;min-height:0}
   body[data-tab="msg"] .msg-grid{min-height:0;height:100%;align-items:stretch}
-  body[data-tab="msg"] .msg-grid .card{overflow-y:auto;min-height:0}
+  body[data-tab="msg"] .msg-grid .card{overflow:visible;min-height:0}
   body[data-tab="msg"] .pick{padding:10px 8px;font-size:18px}
   body[data-tab="msg"] .pick-emoji .char svg,body[data-tab="msg"] .pick-emoji .avatar-photo{width:52px!important;height:52px!important}
   body[data-tab="msg"] textarea{height:72px}
@@ -480,10 +485,10 @@ body.settings-open{overflow:hidden}
 .check-row.done .qtitle{color:#9db38f;text-decoration:line-through}
 .slot-head{font-size:16px;font-weight:900;color:#7a8a6d;margin:14px 0 2px}
 @media (min-width:1024px) and (min-height:700px) and (orientation:landscape){
-  body[data-tab="check"] main,body[data-tab="schedule"] main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
-  body[data-tab="check"] .check-grid{flex:1;min-height:0}
-  body[data-tab="check"] .check-grid>.card{overflow-y:auto;min-height:0;margin:0}
-  body[data-tab="schedule"] .cal-card{flex:1;min-height:0;overflow-y:auto}
+  body[data-tab="check"] main,body[data-tab="schedule"] main{flex:1;min-height:0;overflow:visible;display:flex;flex-direction:column}
+  body[data-tab="check"] .check-grid{flex:1;min-height:0;align-items:start}
+  body[data-tab="check"] .check-grid>.card{overflow:visible;min-height:0;margin:0}
+  body[data-tab="schedule"] .cal-card{flex:1;min-height:0;overflow:visible}
 }
 @media (max-width:760px){.check-grid{grid-template-columns:minmax(0,1fr)}}
 
@@ -523,7 +528,7 @@ body.settings-open{overflow:hidden}
   .cal-toggle button{padding:10px;font-size:17px}
   .cal-nav h3{font-size:20px}
   .cal-nav .ghost{padding:8px 11px;font-size:14px}
-  .month-grid{flex:none;grid-template-rows:none;gap:5px}
+  .month-grid{flex:none;grid-template-rows:none!important;gap:5px} /* 인라인 행 지정보다 폰 규칙 우선 */
   .month-dow{font-size:14px}
   .month-cell{min-height:68px;padding:6px;border-radius:13px}
   .month-cell .dnum{font-size:16px}
@@ -565,14 +570,26 @@ body.settings-open{overflow:hidden}
   .check-row .qtitle{font-size:17px}
   .msg-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
   .month-cell{min-height:76px}
-  .week-grid{grid-template-columns:repeat(7,minmax(0,1fr));align-items:start}
   .week-day{padding:8px}
+  .week-day .day-head{flex-basis:92px}
   .week-day .day-head{font-size:16px}
   .week-day .event{font-size:13px;padding:7px 8px;gap:6px;word-break:keep-all;overflow-wrap:anywhere}
   .week-day .event .time{min-width:0}
   header{flex-wrap:nowrap}
   .logo h1{white-space:nowrap}
 }
+/* ---------- v0.10.2 ---------- */
+.check-row .check.st-none{background:#eef2e6;color:#7a8a6d;font-size:17px}
+.check-row .check.st-etc{background:#fff3d6;border-color:var(--yellow);color:var(--yellow-d);font-size:17px}
+.check-row.st-none .qtitle,.check-row.st-etc .qtitle{color:#9db38f}
+.mode-badge{display:inline-block;font-size:14px;font-weight:900;border-radius:999px;padding:3px 10px;margin-left:8px;vertical-align:3px}
+.mode-badge.term{background:#ddf4ff;color:var(--blue-d)}
+.mode-badge.vac{background:#fff3d6;color:var(--yellow-d)}
+details.fold{margin-top:14px;border-top:2px dashed #e5e5e5;padding-top:10px}
+details.fold>summary{cursor:pointer;font-size:17px;font-weight:900;color:var(--muted);list-style:none;padding:8px 2px}
+details.fold>summary::-webkit-details-marker{display:none}
+.kid-add .row{margin-top:8px}
+#settingsBox .parent-panel{margin:0 0 6px;box-shadow:none}
 </style></head><body>
 <div id="gate" hidden>
   <div class="gate-card">
@@ -606,7 +623,7 @@ body.settings-open{overflow:hidden}
 </div>
 <div id="modalRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
-<script src="logic.js?v=101"></script>
+<script src="logic.js?v=102"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -827,9 +844,29 @@ function celebrate(msg){
     toastMsg(msg,'cheer');
   }
 }
-async function apiPost(body){
-  var r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});
-  return r.json();
+/* v0.10.2: 'Load failed'는 Safari가 fetch 자체에 실패했을 때 내는 네트워크 오류다.
+   서버가 돌려준 오류(error 필드)와 구분하고, 네트워크 실패는 잠깐 쉬었다 재시도한다. */
+function netErrText(e){
+  var m=String(e&&e.message||e);
+  if(/load failed|failed to fetch|network|abort/i.test(m))return '네트워크 연결이 잠깐 끊겼어요';
+  return m;
+}
+async function apiPost(body,retries){
+  var lastErr=null;
+  for(var attempt=0;attempt<=(retries||0);attempt++){
+    try{
+      var ctl=window.AbortController?new AbortController():null;
+      var timer=ctl?setTimeout(function(){ctl.abort()},25000):null;
+      var r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},
+        body:JSON.stringify(body),signal:ctl?ctl.signal:undefined});
+      if(timer)clearTimeout(timer);
+      return await r.json();
+    }catch(e){
+      lastErr=e;
+      if(attempt<(retries||0))await new Promise(function(res){setTimeout(res,1200*(attempt+1))});
+    }
+  }
+  throw new Error(netErrText(lastErr));
 }
 async function boot(){
   $('gateMascot').innerHTML=charSVG('mascot','cheer',120);
@@ -865,7 +902,7 @@ async function enter(){
         if(!init.ok)throw new Error(init.error);
         version=init.version;
       }else{
-        var loaded=await apiPost({action:'load',familyCode:familyCode});
+        var loaded=await apiPost({action:'load',familyCode:familyCode},2);
         if(!loaded.ok)throw new Error(loaded.error==='bad_family_code'?'가족 코드가 맞지 않습니다.':loaded.error);
         state=L.migrateState(loaded.state);version=loaded.version;
       }
@@ -876,24 +913,44 @@ async function enter(){
   }catch(e){hideLoading();btn.disabled=false;btn.textContent='들어가기 ▶';sndError();$('gateMsg').textContent='연결 실패: '+e.message;return}
   hideLoading();btn.disabled=false;btn.textContent='들어가기 ▶';
   sessionStorage.setItem('fd_code',familyCode);
+  shrinkOversizePhotos();
   $('gate').hidden=true;$('app').hidden=false;render();sndSuccess();loadVacation();startGcalAutoSync();
 }
 function updateSoundBtn(){$('soundBtn').textContent=soundOn?'🔊':'🔇'}
-var saveTimer=null;
+var saveTimer=null,saveBusy=false,saveDirty=false;
 function save(){
   $('saveState').innerHTML='<span class="save-spin"></span>저장 중…';
+  if(saveBusy){saveDirty=true;return}
   clearTimeout(saveTimer);
-  saveTimer=setTimeout(async function(){
-    try{
-      if(API){
-        var r=await apiPost({action:'save',familyCode:familyCode,baseVersion:version,state:state});
-        if(!r.ok&&r.error==='version_conflict'){state=L.migrateState(r.state);version=r.version;$('saveState').textContent='🔄 다른 기기 변경 반영됨';render();return}
-        if(!r.ok)throw new Error(r.error);
-        version=r.version;
-      }else localStorage.setItem('fd_state',JSON.stringify(state));
-      $('saveState').textContent='✅ 저장됨';
-    }catch(e){$('saveState').textContent='⚠️ 저장 실패: '+e.message}
-  },400);
+  saveTimer=setTimeout(doSave,400);
+}
+async function doSave(){
+  if(saveBusy){saveDirty=true;return}
+  saveBusy=true;saveDirty=false;
+  try{
+    if(API){
+      var r=await apiPost({action:'save',familyCode:familyCode,baseVersion:version,state:state},2);
+      if(!r.ok&&r.error==='version_conflict'){
+        /* 다른 기기가 먼저 저장: 최신본을 받아오되, 이 기기의 미저장 변경은 사진 축소분만 다시 얹는다 */
+        var myPhotos=state.photos;
+        state=L.migrateState(r.state);version=r.version;
+        if(myPhotos)Object.keys(myPhotos).forEach(function(k){
+          if(!state.photos[k]||myPhotos[k].length<state.photos[k].length)state.photos[k]=myPhotos[k];
+        });
+        $('saveState').textContent='🔄 다른 기기 변경 반영됨';render();
+        saveBusy=false;save();return;
+      }
+      if(!r.ok)throw new Error(r.error==='bad_family_code'?'가족 코드가 맞지 않아요':r.error);
+      version=r.version;
+    }else localStorage.setItem('fd_state',JSON.stringify(state));
+    $('saveState').textContent='✅ 저장됨';
+  }catch(e){
+    $('saveState').textContent='⚠️ 저장 실패: '+netErrText(e)+' · 다시 시도할게요';
+    saveDirty=true;
+    setTimeout(function(){if(saveDirty&&!saveBusy)doSave()},4000);
+  }
+  saveBusy=false;
+  if(saveDirty)doSave();
 }
 
 async function vacPost(body){
@@ -940,7 +997,7 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.1';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.2';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
@@ -1495,7 +1552,7 @@ function renderSettingsModal(){
   var root=$('settingsModalRoot');if(!root)return;
   if(!parent||!settingsOpen){root.innerHTML='';document.body.classList.remove('settings-open');return}
   var old=$('settingsBox'),scrollTop=old?old.scrollTop:0,saved={};
-  ['vacCodeInput','contact-dad','contact-mom'].forEach(function(id){
+  ['vacCodeInput','contact-dad','contact-mom','quick'].forEach(function(id){
     var el=$(id);if(el&&el.value)saved[id]=el.value;
   });
   root.innerHTML='<div id="settingsModalBack"><div role="dialog" aria-modal="true" aria-label="연동·연락처 설정" style="display:contents">'
@@ -1505,8 +1562,10 @@ function renderSettingsModal(){
   var box=$('settingsBox');if(box&&scrollTop)box.scrollTop=scrollTop;
 }
 function settingsHtml(){
-  return '<div id="settingsBox"><div class="settings-head"><h2>⚙️ 연동·연락처 설정</h2>'
-    +'<button class="icon-btn" id="settingsClose">닫기 ✕</button></div><h3>📅 구글캘린더 가져오기</h3>'
+  return '<div id="settingsBox"><div class="settings-head"><h2>⚙️ 부모 설정</h2>'
+    +'<button class="icon-btn" id="settingsClose">닫기 ✕</button></div>'
+    +parentPanelHtml()
+    +'<h3>📅 구글캘린더 가져오기</h3>'
     +gcalHtml()
     +'<h3>🏖️ 방학 웹앱 연동</h3>'
     +'<p class="kid-meta">'+(vacLinked()?'✅ 연동 중이에요. 퀘스트 체크·평가·달러가 방학앱과 함께 저장돼요.':vacCode?'연동 코드를 저장했지만 아직 연결되지 않았어요. '+(vacMsg||''):'방학앱 가족 코드를 입력하면 퀘스트·달러·평가가 연동돼요.')+' 코드는 이 기기에만 저장되고, 기기마다 한 번씩 입력해야 해요.</p>'
@@ -1536,6 +1595,7 @@ function settingsHtml(){
 function bindSettings(){
   if(!parent||!settingsOpen||!$('settingsBox'))return;
   $('settingsClose').onclick=closeSettings;
+  bindParentPanel();
   var back=$('settingsModalBack');
   if(back)back.onclick=function(e){if(e.target.id==='settingsModalBack')closeSettings()};
   bindGcal();
@@ -1567,13 +1627,38 @@ function bindSettings(){
 }
 /* v0.10.0 프로필 사진: 정사각형으로 잘라 작게 줄여 state에 저장(모든 기기 공유).
    백엔드가 시트 셀 저장이라 dataURL 글자 수 상한(L.PHOTO_MAX_CHARS)까지 단계별로 줄인다. */
+/* 옛 큰 사진(최대 12000자)을 새 상한으로 다시 줄여 state를 가볍게 한다 */
+function shrinkOversizePhotos(){
+  if(!state||!state.photos)return;
+  var ids=Object.keys(state.photos).filter(function(k){return state.photos[k].length>L.PHOTO_MAX_CHARS});
+  if(!ids.length)return;
+  var pending=ids.length,changed=false;
+  ids.forEach(function(kidId){
+    var img=new Image();
+    img.onload=function(){
+      var steps=[[192,0.72],[160,0.66],[128,0.58],[96,0.5]],url='';
+      for(var i=0;i<steps.length;i++){
+        var size=steps[i][0],cv=document.createElement('canvas');
+        cv.width=size;cv.height=size;
+        var side=Math.min(img.width,img.height);
+        cv.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,size,size);
+        url=cv.toDataURL('image/jpeg',steps[i][1]);
+        if(url.length<=L.PHOTO_MAX_CHARS)break;
+      }
+      if(url&&url.length<state.photos[kidId].length){state.photos[kidId]=url;changed=true}
+      if(--pending===0&&changed){save();render()}
+    };
+    img.onerror=function(){if(--pending===0&&changed){save();render()}};
+    img.src=state.photos[kidId];
+  });
+}
 function handlePhotoFile(kidId,file){
   if(!file)return;
   var reader=new FileReader();
   reader.onload=function(){
     var img=new Image();
     img.onload=function(){
-      var steps=[[256,0.82],[192,0.75],[160,0.7],[128,0.62],[96,0.55]],url='';
+      var steps=[[224,0.78],[192,0.72],[160,0.66],[128,0.58],[96,0.5]],url='';
       for(var i=0;i<steps.length;i++){
         var size=steps[i][0],cv=document.createElement('canvas');
         cv.width=size;cv.height=size;
@@ -1601,11 +1686,25 @@ function bindParentPanel(){
     sndClick();render();
   };
   if(!$('panelEvent'))return;
-  $('panelEvent').onclick=function(){openEventForm(null,null,todayStr(0))};
-  $('panelSupply').onclick=openSupplyForm;
-  $('panelQuest').onclick=openQuestForm;
-  $('panelMsg').onclick=function(){tab='msg';render();window.scrollTo(0,0)};
-  $('panelPhoto').onclick=function(){settingsOpen=true;sndClick();render()};
+  function fromSettings(fn){return function(){settingsOpen=false;render();fn()}}
+  $('panelEvent').onclick=fromSettings(function(){openEventForm(null,null,todayStr(0))});
+  $('panelSupply').onclick=fromSettings(openSupplyForm);
+  $('panelQuest').onclick=fromSettings(openQuestForm);
+  $('panelMsg').onclick=function(){settingsOpen=false;tab='msg';render();window.scrollTo(0,0)};
+  $('panelPhoto').onclick=function(){var b=$('settingsBox');if(b)b.scrollTop=b.scrollHeight;sndClick()};
+  if($('quickBtn'))$('quickBtn').onclick=function(){
+    var p=L.parseQuickInput($('quick').value);
+    if(!p)return;
+    var label=p.type==='shopping'?'장보기: '+p.title:p.type==='supply'?'🎒 준비물: '+member(p.memberId).name+' '+p.date+' '+p.title:'📌 일정: '+member(p.memberId).name+' '+p.date+' '+(p.time||'')+' '+p.title;
+    $('quickCard').innerHTML='<div class="answer show">'+esc(label)+'</div><p style="margin:12px 0 0"><button class="act" id="quickOk">확인하고 저장 ✅</button></p>';
+    $('quickOk').onclick=function(){
+      var id='x'+Date.now();
+      if(p.type==='shopping')state.shopping.push({id:id,title:p.title,done:false});
+      else if(p.type==='supply')state.supplies.push({id:id,memberId:p.memberId,date:p.date,title:p.title});
+      else state.events.push({id:id,memberId:p.memberId,memberIds:p.memberId?[p.memberId]:[],date:p.date,time:p.time,title:p.title,supply:'',repeat:'none',repeatDays:[],repeatUntil:'',exceptions:[]});
+      settingsOpen=false;save();render();
+    };
+  };
   $('panelPin').onclick=function(){
     var who=parent;
     state.settings.parentPinHash[who]='';save();parent=null;settingsOpen=false;render();
@@ -1689,8 +1788,7 @@ function suppliesBigHtml(){
   return line(0,'🎒 오늘')+line(1,'🎒 내일');
 }
 function vToday(){
-  var html=contactCardHtml();
-  if(parent)html+=parentPanelHtml();
+  var html=contactCardHtml(); /* 부모 컨트롤은 ⚙️ 설정 팝업 안(v0.10.2) */
   html+='<div class="today-layout"><div class="card"><h2>📌 오늘 일정</h2>'+eventList(todayStr(0))
     +suppliesBigHtml()
     +'<h2 style="margin-top:20px">🌅 내일 일정</h2>'+eventList(todayStr(1))+'</div><div class="kids-grid">'
@@ -1700,33 +1798,25 @@ function vToday(){
       return '<div class="card kid-card clickable" data-kid-card="'+k.id+'" role="button" style="border-top:8px solid '+colorOf(k.id)+'">'+kidCardHead(k)
         +'<p class="kid-meta">🎒 준비물: '+(sup.length?sup.map(function(x){return esc(x.title)+'('+x.date.slice(5)+')'}).join(', '):'없음')+'</p>'
         +progressBar(st.done,st.total,colorOf(k.id))
-        +'<p style="margin:12px 0 0"><button class="ghost" data-ask="'+k.id+'">🔮 내일 수업·준비물 묻기</button></p>'
+        +'<p style="margin:12px 0 0"><button class="ghost" data-ask="'+k.id+'" aria-expanded="false">🔮 내일 수업·준비물 묻기 ⌄</button></p>'
         +'<div class="answer" id="ans-'+k.id+'"></div></div>';
     }).join('')+'</div></div>';
   $('view').innerHTML=html;
-  bindParentPanel();bindContactCard();
+  bindContactCard();
   kids().forEach(function(k){
     document.querySelector('[data-ask="'+k.id+'"]').onclick=function(){
+      var btn=this,ans=$('ans-'+k.id),open=ans.classList.contains('show');
+      if(open){ /* 다시 누르면 접힘 */
+        ans.classList.remove('show');btn.setAttribute('aria-expanded','false');
+        btn.textContent='🔮 내일 수업·준비물 묻기 ⌄';sndClick();return;
+      }
       var ev=L.occurrencesOn(state.events,todayStr(1)).filter(function(e){return L.eventHasMember(e,k.id)});
       var sup=state.supplies.filter(function(x){return x.memberId===k.id&&x.date===todayStr(1)});
-      var ans=$('ans-'+k.id);
       ans.textContent='🌅 내일: '+(ev.length?ev.map(function(e){return (e.time||'')+' '+e.title}).join(', '):'일정 없음')+' / 🎒 준비물: '+(sup.length?sup.map(function(x){return x.title}).join(', '):'없음');
-      ans.classList.add('show');
+      ans.classList.add('show'); /* 열리면서 아래 항목이 밀리고 페이지 스크롤로 확인 */
+      btn.setAttribute('aria-expanded','true');btn.textContent='🔮 내일 수업·준비물 접기 ⌃';sndClick();
     };
   });
-  if(parent&&$('quickBtn'))$('quickBtn').onclick=function(){
-    var p=L.parseQuickInput($('quick').value);
-    if(!p)return;
-    var label=p.type==='shopping'?'장보기: '+p.title:p.type==='supply'?'🎒 준비물: '+member(p.memberId).name+' '+p.date+' '+p.title:'📌 일정: '+member(p.memberId).name+' '+p.date+' '+(p.time||'')+' '+p.title;
-    $('quickCard').innerHTML='<div class="answer show">'+esc(label)+'</div><p style="margin:12px 0 0"><button class="act" id="quickOk">확인하고 저장 ✅</button></p>';
-    $('quickOk').onclick=function(){
-      var id='x'+Date.now();
-      if(p.type==='shopping')state.shopping.push({id:id,title:p.title,done:false});
-      else if(p.type==='supply')state.supplies.push({id:id,memberId:p.memberId,date:p.date,title:p.title});
-      else state.events.push({id:id,memberId:p.memberId,memberIds:p.memberId?[p.memberId]:[],date:p.date,time:p.time,title:p.title,supply:'',repeat:'none',repeatDays:[],repeatUntil:'',exceptions:[]});
-      save();render();
-    };
-  };
 }
 function shopIcon(name){
   if(/게임/.test(name))return '🎮';
@@ -1851,24 +1941,28 @@ function vSchedule(){
 function checkRowHtml(k,it){
   var wait=it.needParent&&it.done&&!it.parentOk;
   var confirm=(parent&&wait)?'<button class="act" data-check-confirm="'+k.id+':'+esc(it.id)+'">부모 확인 ✅</button>':'';
-  var del=(parent&&!it.auto&&it.kind!=='vac')?'<button class="ghost" data-check-del="'+esc(it.id)+'" aria-label="항목 삭제">🗑️</button>':'';
-  return '<div class="check-row'+(it.done?' done':'')+'">'
-    +'<button class="check" data-check-toggle="'+k.id+':'+esc(it.id)+'" aria-label="체크">'+(it.done?'✓':'')+'</button>'
-    +'<span class="qtitle">'+esc(it.title)+(wait?' <span class="badge">부모 확인 대기</span>':'')+(it.parentOk?' <span class="badge green">확인됨</span>':'')+'</span>'
+  var del=((parent||it.byKid)&&!it.auto&&it.kind!=='vac')?'<button class="ghost" data-check-del="'+esc(it.id)+'" aria-label="항목 삭제">🗑️</button>':'';
+  var st=it.status||(it.done?'done':'');
+  var mark=st==='done'?'✓':st==='none'?'없음':st==='etc'?'기타':'';
+  var badge=st==='none'?' <span class="badge">없음</span>':st==='etc'?' <span class="badge">기타</span>':'';
+  return '<div class="check-row'+(it.done?' done':'')+(st?' st-'+st:'')+'">'
+    +'<button class="check'+(st&&st!=='done'?' st-'+st:'')+'" data-check-toggle="'+k.id+':'+esc(it.id)+'" aria-label="완료·없음·기타 순으로 체크">'+mark+'</button>'
+    +'<span class="qtitle">'+esc(it.title)+badge+(wait?' <span class="badge">부모 확인 대기</span>':'')+(it.parentOk?' <span class="badge green">확인됨</span>':'')+'</span>'
     +confirm+del+'</div>';
 }
 function vCheck(){
   var today=todayStr(0);
   var html='<div class="check-grid">'+kids().map(function(k){
     var items=L.checkItemsForDate(state,k.id,today).map(function(it){return it});
-    if(vacLinked()){
+    var vacMode=vacLinked()&&L.isVacationDay(vacState.vacation,k.id,today);
+    if(vacMode){ /* 방학 기간에만 방학앱 퀘스트를 섞는다. 학기 중은 일상 체크 중심 */
       L.vacTodayQuests(vacState,k.id,today).forEach(function(q){
-        items.push({id:'vac:'+q.id,title:q.title,slot:'하교 후',kind:'vac',needParent:false,done:q.done,parentOk:false,auto:false});
+        items.push({id:'vac:'+q.id,title:q.title,slot:'하교 후',kind:'vac',needParent:false,done:q.done,status:q.done?'done':'',parentOk:false,auto:false});
       });
-    }else{
+    }else if(!vacLinked()){
       (state.quests[k.id]||[]).forEach(function(q){
         items.push({id:'quest:'+q.id,title:q.title,slot:'하교 후',kind:'quest',needParent:false,
-          done:!!(q.doneDates&&q.doneDates[today]),parentOk:false,auto:false});
+          done:!!(q.doneDates&&q.doneDates[today]),status:(q.doneDates&&q.doneDates[today])?'done':'',parentOk:false,auto:false});
       });
     }
     items.sort(function(a,b){return L.CHECK_SLOTS.indexOf(a.slot)-L.CHECK_SLOTS.indexOf(b.slot)});
@@ -1881,11 +1975,11 @@ function vCheck(){
     });
     var parentTools='';
     if(parent){
-      var ev=vacLinked()?L.vacEvaluation(vacState,k.id,today):null;
-      var gradeBtns=vacLinked()?'<h3 style="margin-top:14px">🏆 오늘 하루 평가 ('+esc(member(parent).name)+(parent==='mom'?' · 절반 지급':'')+')</h3><div class="grade-btns">'
+      var ev=vacMode?L.vacEvaluation(vacState,k.id,today):null;
+      var gradeBtns=vacMode?'<h3 style="margin-top:14px">🏆 오늘 하루 평가 ('+esc(member(parent).name)+(parent==='mom'?' · 절반 지급':'')+')</h3><div class="grade-btns">'
         +L.VAC_GRADES.map(function(g){return '<button style="background:'+(GRADE_COLOR[g.label]||'#afafaf')+(ev&&ev.grade===g.id?';outline:3px solid #333':'')+'" data-vac-grade="'+k.id+':'+g.id+'">'+g.label+' $'+(parent==='dad'?g.dollars:g.dollars/2)+'</button>'}).join('')+'</div>'
         +(ev?'<p class="kid-meta">평가 완료 · $'+ev.dollars+' 방학앱 잔액에 반영됐어요.</p>':''):'';
-      parentTools='<div style="margin-top:14px;border-top:2px dashed #e5e5e5;padding-top:12px">'
+      parentTools='<details class="fold parent-tools"><summary>🎛️ 부모 도구 · 기본 항목 추가'+(vacMode?'·평가':'')+' ⌄</summary><div style="padding-top:8px">'
         +'<div class="row"><input id="ci-'+k.id+'" placeholder="새 체크 항목"><select id="ci-slot-'+k.id+'">'
         +L.CHECK_SLOTS.map(function(s){return '<option>'+s+'</option>'}).join('')+'</select></div>'
         +'<div class="row" style="margin-top:8px"><select id="ci-kind-'+k.id+'"><option value="daily">매일 고정</option><option value="weekdays">요일 고정</option><option value="today">오늘만</option></select>'
@@ -1893,10 +1987,15 @@ function vCheck(){
         +'<button class="act" data-check-add="'+k.id+'">추가</button></div>'
         +'<div class="row" id="ci-days-'+k.id+'" style="margin-top:8px">'+['일','월','화','수','목','금','토'].map(function(d,i){
             return '<label class="kid-meta"><input type="checkbox" value="'+i+'"> '+d+'</label>'}).join('')+'</div>'
-        +gradeBtns+'</div>';
+        +gradeBtns+'</div></details>';
     }
-    return '<div class="card" style="border-top:8px solid '+colorOf(k.id)+'">'+kidCardHead(k)
-      +progressBar(done,items.length,colorOf(k.id))+body+parentTools+'</div>';
+    var kidAdd='<details class="fold kid-add"><summary>＋ 내 할 일 추가 ⌄</summary>'
+      +'<div class="row"><input id="kid-ci-'+k.id+'" placeholder="오늘 할 일 적기">'
+      +'<button class="act" data-kid-check-add="'+k.id+'">추가</button></div></details>';
+    var modeBadge='<p style="margin:0 0 4px"><span class="mode-badge '+(vacMode?'vac':'term')+'">'
+      +(vacMode?'🏖️ 방학모드':'🏫 학기모드')+'</span></p>';
+    return '<div class="card" style="border-top:8px solid '+colorOf(k.id)+'">'+kidCardHead(k)+modeBadge
+      +progressBar(done,items.length,colorOf(k.id))+body+kidAdd+parentTools+'</div>';
   }).join('')+'</div>';
   if(parent)html+='<div class="card"><h2>🗂️ 체크 기록</h2><p class="kid-meta">기록은 자동으로 지워지지 않아요. 필요할 때만 직접 지워요.</p>'
     +'<p><button class="ghost" id="checkRecordsDel">오늘 전 기록 지우기</button></p></div>';
@@ -1915,8 +2014,8 @@ function vCheck(){
         if(q.doneDates[today])celebrate('⭐ 잘했어요, '+member(kid).name+'!');else sndClick();render();}
       return;
     }
-    var done=L.toggleCheckRecord(state,kid,today,id);save();
-    if(done)celebrate('⭐ 잘했어요, '+member(kid).name+'!');else sndClick();
+    var st=L.cycleCheckRecord(state,kid,today,id);save();
+    if(st==='done')celebrate('⭐ 잘했어요, '+member(kid).name+'!');else sndClick();
     render();
   }});
   document.querySelectorAll('[data-check-confirm]').forEach(function(btn){btn.onclick=function(){
@@ -1935,6 +2034,12 @@ function vCheck(){
     state.checkItems.push({id:'c'+Date.now(),kidId:kid,title:title,
       kind:kindSel==='today'?'today':'fixed',repeat:kindSel==='weekdays'?'weekdays':'daily',
       days:days,slot:$('ci-slot-'+kid).value,date:today,needParent:$('ci-need-'+kid).checked});
+    save();sndSuccess();render();
+  }});
+  document.querySelectorAll('[data-kid-check-add]').forEach(function(btn){btn.onclick=function(){
+    var kid=btn.dataset.kidCheckAdd,title=$('kid-ci-'+kid).value.trim();if(!title)return;
+    state.checkItems.push({id:'c'+Date.now(),kidId:kid,title:title,kind:'today',repeat:'daily',
+      days:[],slot:'저녁',date:today,needParent:false,byKid:true});
     save();sndSuccess();render();
   }});
   document.querySelectorAll('[data-vac-grade]').forEach(function(b){b.onclick=async function(){
@@ -1960,9 +2065,11 @@ function vCalendar(){
       +'<h3>'+y+'년 '+(mo+1)+'월</h3>'
       +'<button class="ghost" id="calToday">오늘</button>'
       +'<button class="ghost" id="calNext">다음 달 ▶</button></div>';
-    html+='<div class="month-grid">'+['일','월','화','수','목','금','토'].map(function(d,i){
+    var mw=L.monthWeeks(y,mo); /* 현재 달 주 수만큼만 행 생성 */
+    html+='<div class="month-grid" style="grid-template-rows:auto repeat('+mw.weeks+',minmax(0,1fr))">'
+      +['일','월','화','수','목','금','토'].map(function(d,i){
       return '<div class="month-dow'+(i===0?' sun':i===6?' sat':'')+'">'+d+'</div>'}).join('');
-    for(var i=0;i<42;i++){
+    for(var i=0;i<mw.cells;i++){
       var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
       var ds=L.fmtDate(d);
       var ev=L.occurrencesOn(state.events,ds);
@@ -1985,9 +2092,10 @@ function vCalendar(){
     for(var j=0;j<7;j++){
       var wd=new Date(sun.getFullYear(),sun.getMonth(),sun.getDate()+j);
       var wds=L.fmtDate(wd),isToday=wds===todayStr(0);
-      html+='<div class="week-day'+(isToday?' today':'')+'"><div class="day-head'+(isToday?' today':'')+'" style="margin-top:0">'
+      html+='<div class="week-day'+(isToday?' today':'')+'"><div class="day-head'+(isToday?' today':'')+'">'
         +(isToday?'👉 ':'')+(wd.getMonth()+1)+'/'+wd.getDate()+' ('+['일','월','화','수','목','금','토'][j]+')'
-        +(isToday?' <span class="badge green">오늘</span>':'')+'</div>'+eventList(wds)+'</div>';
+        +(isToday?'<br><span class="badge green">오늘</span>':'')+'</div>'
+        +'<div class="week-events">'+eventList(wds)+'</div></div>';
     }
     html+='</div>';
   }

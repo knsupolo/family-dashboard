@@ -152,9 +152,9 @@
   // 옛 state 안전 마이그레이션: 없는 필드만 채우고 기존 데이터는 지우지 않는다.
   // v0.9.3 프로필 사진: dataURL만 허용. 백엔드가 시트 셀(5만자 제한) 저장이라
   // 사진 1장 글자 수 상한을 둬서 state 전체가 셀 제한을 넘지 않게 한다.
-  var PHOTO_MAX_CHARS = 12000;
+  var PHOTO_MAX_CHARS = 7000; // v0.10.2: 사진 3장+일정으로도 셀 제한에 안 걸리게 축소
   function isPhotoDataUrl(v) {
-    return typeof v === 'string' && v.length <= PHOTO_MAX_CHARS * 2 &&
+    return typeof v === 'string' && v.length <= 24000 /* 옛 사진(최대 12000자)도 불러오기는 허용, 프론트에서 다시 줄임 */ &&
       /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
   }
   function migrateState(s) {
@@ -538,22 +538,26 @@
     }).map(function (it) {
       var r = (state.checkRecords || {})[checkKey(dateStr, kidId, it.id)] || {};
       return { id: it.id, title: it.title, slot: it.slot || '저녁', kind: it.kind || 'fixed',
-               needParent: !!it.needParent, done: !!r.done, parentOk: !!r.parentOk, auto: false };
+               needParent: !!it.needParent, done: !!r.done, status: r.status || (r.done ? 'done' : ''),
+               parentOk: !!r.parentOk, auto: false, byKid: !!it.byKid };
     });
     (state.supplies || []).filter(function (x) { return x.memberId === kidId && x.date === dateStr; })
       .forEach(function (x) {
         var id = 'auto-supply-' + x.id;
         var r = (state.checkRecords || {})[checkKey(dateStr, kidId, id)] || {};
         out.push({ id: id, title: '준비물 챙기기: ' + x.title, slot: '아침', kind: 'auto',
-                   needParent: false, done: !!r.done, parentOk: !!r.parentOk, auto: true });
+                   needParent: false, done: !!r.done, status: r.status || (r.done ? 'done' : ''), parentOk: !!r.parentOk, auto: true });
       });
     occurrencesOn(state.events || [], dateStr).filter(function (e) {
-      return eventHasMember(e, kidId) && e.supply;
+      return eventHasMember(e, kidId);
     }).forEach(function (e) {
-      var id = 'auto-event-' + e.id;
+      var id = 'auto-sched-' + e.id;
       var r = (state.checkRecords || {})[checkKey(dateStr, kidId, id)] || {};
-      out.push({ id: id, title: '준비물 챙기기: ' + e.supply, slot: '아침', kind: 'auto',
-                 needParent: false, done: !!r.done, parentOk: !!r.parentOk, auto: true });
+      var hour = parseInt(String(e.time || '18').slice(0, 2), 10);
+      var slot = isNaN(hour) ? '저녁' : hour < 12 ? '아침' : hour < 18 ? '하교 후' : '저녁';
+      out.push({ id: id, title: (e.time ? e.time + ' ' : '') + e.title + (e.supply ? ' · 준비물 ' + e.supply : ''),
+                 slot: slot, kind: 'auto', needParent: false, done: !!r.done,
+                 status: r.status || (r.done ? 'done' : ''), parentOk: !!r.parentOk, auto: true });
     });
     out.sort(function (a, b) {
       return (CHECK_SLOTS.indexOf(a.slot) - CHECK_SLOTS.indexOf(b.slot)) ||
@@ -586,7 +590,34 @@
     });
     return n;
   }
-  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent, gcalAutoMembers: gcalAutoMembers, gcalIsExcluded: gcalIsExcluded, gcalIdentityKey: gcalIdentityKey, gcalSyncMerge: gcalSyncMerge, FAMILY_ALL: FAMILY_ALL, CHECK_SLOTS: CHECK_SLOTS, checkKey: checkKey, checkItemOccursOn: checkItemOccursOn, checkItemsForDate: checkItemsForDate, toggleCheckRecord: toggleCheckRecord, confirmCheckRecord: confirmCheckRecord, deleteCheckRecordsBefore: deleteCheckRecordsBefore, isPhotoDataUrl: isPhotoDataUrl, PHOTO_MAX_CHARS: PHOTO_MAX_CHARS };
+
+  // v0.10.2 체크 상태 순환: 미체크 -> 완료 -> 없음 -> 기타 -> 미체크
+  var CHECK_STATUSES = ['', 'done', 'none', 'etc'];
+  function cycleCheckRecord(state, kidId, dateStr, itemId) {
+    if (!state.checkRecords) state.checkRecords = {};
+    var k = checkKey(dateStr, kidId, itemId);
+    var r = state.checkRecords[k] || { done: false, parentOk: false, status: '' };
+    var cur = r.status || (r.done ? 'done' : '');
+    var next = CHECK_STATUSES[(CHECK_STATUSES.indexOf(cur) + 1) % CHECK_STATUSES.length];
+    r.status = next; r.done = next === 'done';
+    if (!r.done) r.parentOk = false;
+    state.checkRecords[k] = r;
+    return next;
+  }
+  // v0.10.2 월 달력: 현재 달이 걸치는 주 수만 (4~6주). 다음 달 2주차까지 늘리지 않는다.
+  function monthWeeks(year, month) { // month: 0-11
+    var firstDow = new Date(Date.UTC(year, month, 1)).getUTCDay();
+    var dim = daysInMonth(year, month + 1);
+    var weeks = Math.ceil((firstDow + dim) / 7);
+    return { weeks: weeks, cells: weeks * 7, firstDow: firstDow, daysInMonth: dim };
+  }
+  // 방학 기간 판정: vacation{kid:{start,end}} 기준
+  function isVacationDay(vacation, kidId, dateStr) {
+    var v = vacation && vacation[kidId];
+    return !!(v && v.start && v.end && dateStr >= v.start && dateStr <= v.end);
+  }
+  function stateChars(state) { try { return JSON.stringify(state).length; } catch (e) { return 0; } }
+  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent, gcalAutoMembers: gcalAutoMembers, gcalIsExcluded: gcalIsExcluded, gcalIdentityKey: gcalIdentityKey, gcalSyncMerge: gcalSyncMerge, FAMILY_ALL: FAMILY_ALL, CHECK_SLOTS: CHECK_SLOTS, checkKey: checkKey, checkItemOccursOn: checkItemOccursOn, checkItemsForDate: checkItemsForDate, toggleCheckRecord: toggleCheckRecord, confirmCheckRecord: confirmCheckRecord, deleteCheckRecordsBefore: deleteCheckRecordsBefore, isPhotoDataUrl: isPhotoDataUrl, PHOTO_MAX_CHARS: PHOTO_MAX_CHARS, CHECK_STATUSES: CHECK_STATUSES, cycleCheckRecord: cycleCheckRecord, monthWeeks: monthWeeks, isVacationDay: isVacationDay, stateChars: stateChars };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FamilyLogic = api;
 })(typeof window !== 'undefined' ? window : this);
