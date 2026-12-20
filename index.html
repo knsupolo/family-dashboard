@@ -674,6 +674,39 @@ body.timer-open{overflow:hidden}
   .timer-adjust button{padding:9px 14px;font-size:16px}
   .timer-hint{display:none}
 }
+
+/* ---------- v0.10.4 아이별 타이머 3개 동시 ---------- */
+.timer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;flex:1;min-height:0}
+.timer-card{background:rgba(255,255,255,.92);border:4px solid var(--line);border-radius:26px;
+  padding:14px;display:flex;flex-direction:column;gap:9px;min-height:0;overflow-y:auto}
+.timer-card.running{border-color:var(--green)}
+.timer-card.finished{border-color:var(--red);background:#fff1f1;animation:timerAlarmBg .55s ease-in-out infinite alternate}
+.timer-kid{display:flex;align-items:center;gap:10px;font-size:clamp(24px,3vw,36px);font-weight:900}
+.timer-card .timer-status{font-size:clamp(16px,2vw,22px);min-height:1.3em;text-align:center}
+.timer-card .timer-clock{font-size:min(11vw,20vh,150px);text-align:center}
+.timer-card.finished .timer-clock{color:var(--red-d)}
+.timer-card .timer-progress{width:100%;margin-top:2px}
+.timer-card .timer-presets{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.timer-card .timer-preset{min-height:58px;padding:5px 1px;border-radius:14px;border-width:2px;border-bottom-width:4px}
+.timer-card .timer-preset .tp-icon{font-size:20px}
+.timer-card .timer-preset .tp-name{font-size:15px}
+.timer-card .timer-preset .tp-time{font-size:11px}
+.timer-card .timer-adjust{gap:6px}
+.timer-card .timer-adjust button{min-width:0;flex:1;padding:9px 2px;font-size:15px}
+.timer-card .timer-controls{gap:8px}
+.timer-card .timer-controls button{flex:1;min-width:0;padding:14px 6px;font-size:clamp(17px,2vw,23px)}
+.timer-done-banner{background:var(--red);color:#fff;border-radius:18px;padding:12px 16px;
+  font-size:clamp(22px,3.4vw,38px);font-weight:900;text-align:center}
+@media (max-width:767px){
+  .timer-grid{grid-template-columns:minmax(0,1fr)}
+  .timer-card .timer-clock{font-size:min(30vw,24vh,170px)}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .timer-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .timer-card .timer-clock{font-size:min(10vw,22vh,110px)}
+  .timer-card .timer-preset{min-height:44px}
+  .timer-kid{font-size:22px}
+}
 </style></head><body>
 <div id="gate" hidden>
   <div class="gate-card">
@@ -1089,7 +1122,7 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.3';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.4';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
@@ -2218,162 +2251,196 @@ function vMsg(){
     r.reply=$('reply-'+r.id).value.trim();r.read=true;save();render();celebrate('💬 답장 보냈어요!');
   }});
 }
-/* ===== v0.10.3 공용 타이머 (전체화면 팝업) =====
-   프리셋·알림 지점·카운트다운 볼륨은 logic.js(TIMER_PRESETS 등) 기준.
-   소리는 WebAudio 합성(참고 코드 방식), 종료 사이렌은 끌 때까지 울린다.
-   닫아도 타이머는 계속 가고, 끝나면 팝업이 다시 열리며 사이렌이 울린다. */
-var timerState={presetId:'study',total:1800,remaining:1800,running:false,paused:false,
-  finished:false,endAt:0,interval:null,lastWhole:1800,alerted:{},statusMsg:'',
-  wakeLock:null,siren:null,open:false};
-function timerPreset(){
-  return L.TIMER_PRESETS.filter(function(p){return p.id===timerState.presetId})[0]||L.TIMER_PRESETS[0];
+/* ===== v0.10.4 아이별 타이머 3개 동시 (전체화면 팝업) =====
+   하민·하준·하은 각자 독립 실행. 하나 끝나면 누구인지 전체화면 배너+사이렌
+   (사이렌은 3분 뒤 자동 멈춤, 팝업·배너는 끌 때까지 유지), 다른 타이머는 계속 간다. */
+var TIMER_SIREN_AUTO_STOP_MS=3*60*1000;
+var timerKids=['kid1','kid2','haeun'];
+var timers={};
+timerKids.forEach(function(id){
+  timers[id]={kidId:id,presetId:'study',total:1800,remaining:1800,running:false,
+    paused:false,finished:false,endAt:0,lastWhole:1800,alerted:{},statusMsg:'',
+    siren:null,sirenStopTimer:null};
+});
+var timerUI={open:false,interval:null,wakeLock:null};
+function timerPresetOf(t){
+  return L.TIMER_PRESETS.filter(function(p){return p.id===t.presetId})[0]||L.TIMER_PRESETS[0];
+}
+function anyTimerActive(){
+  return timerKids.some(function(id){var t=timers[id];return t.running||t.paused||t.finished});
 }
 function updateTimerButton(){
   var b=$('timerBtn');if(!b)return;
-  b.classList.toggle('running',timerState.running||timerState.paused);
-  b.classList.toggle('finished',timerState.finished);
-  b.textContent=timerState.finished?'⏱️ 00:00'
-    :(timerState.running||timerState.paused)?'⏱️ '+L.formatTimer(timerState.remaining)
-    :'⏱️ 타이머';
+  var finished=timerKids.filter(function(id){return timers[id].finished});
+  var active=timerKids.filter(function(id){return timers[id].running||timers[id].paused});
+  b.classList.toggle('finished',finished.length>0);
+  b.classList.toggle('running',!finished.length&&active.length>0);
+  if(finished.length)b.textContent='⏱️ '+finished.map(function(id){return member(id).name}).join('·')+' 끝!';
+  else if(active.length){
+    var soon=active.map(function(id){return timers[id].remaining}).sort(function(a,c){return a-c})[0];
+    b.textContent='⏱️ '+active.length+'개 · '+L.formatTimer(soon);
+  }else b.textContent='⏱️ 타이머';
 }
-function openTimer(){
-  timerState.open=true;
-  document.body.classList.add('timer-open');
-  $('timerRoot').innerHTML='<div id="timerBack" role="dialog" aria-modal="true" aria-label="타이머">'
-    +'<div class="timer-head"><h2>⏱️ 타이머</h2>'
-    +'<button class="icon-btn" id="timerCloseTop">닫기 ✕</button></div>'
+function timerCardHtml(id){
+  var t=timers[id];
+  return '<section class="timer-card" id="timerCard-'+id+'" aria-label="'+esc(member(id).name)+' 타이머">'
+    +'<div class="timer-kid">'+avatarOf(id,'normal',54)+esc(member(id).name)+'</div>'
     +'<div class="timer-presets">'+L.TIMER_PRESETS.map(function(p){
-        return '<button class="timer-preset" data-timer-preset="'+p.id+'">'
+        return '<button class="timer-preset" data-timer-preset="'+id+':'+p.id+'">'
           +'<span class="tp-icon">'+p.icon+'</span><span class="tp-name">'+esc(p.label)+'</span>'
           +'<span class="tp-time">'+esc(L.formatTimerLabel(p.seconds))+'</span></button>';
       }).join('')+'</div>'
-    +'<div class="timer-clock-wrap"><div class="timer-status" id="timerStatus" aria-live="polite"></div>'
-    +'<div class="timer-clock" id="timerClock">30:00</div>'
-    +'<div class="timer-progress"><i id="timerBar"></i></div></div>'
+    +'<div class="timer-status" id="timerStatus-'+id+'" aria-live="polite"></div>'
+    +'<div class="timer-clock" id="timerClock-'+id+'">30:00</div>'
+    +'<div class="timer-progress"><i id="timerBar-'+id+'"></i></div>'
     +'<div class="timer-adjust">'
-    +'<button data-timer-adjust="-5">−5분</button><button data-timer-adjust="-1">−1분</button>'
-    +'<button data-timer-adjust="1">+1분</button><button data-timer-adjust="5">+5분</button></div>'
-    +'<div class="timer-controls"><button class="t-start" id="timerStart">▶ 시작</button>'
-    +'<button class="t-reset" id="timerReset">↺ 리셋</button>'
-    +'<button class="t-reset" id="timerClose">닫기</button></div>'
-    +'<p class="timer-hint">종료 10분·5분·1분 전에 알려주고, 마지막 10초는 소리가 점점 커져요. '
-    +'닫아도 타이머는 계속 가고, 끝나면 사이렌이 울려요.</p></div>';
+    +'<button data-timer-adjust="'+id+':-5">−5분</button><button data-timer-adjust="'+id+':-1">−1분</button>'
+    +'<button data-timer-adjust="'+id+':1">+1분</button><button data-timer-adjust="'+id+':5">+5분</button></div>'
+    +'<div class="timer-controls"><button class="t-start" id="timerStart-'+id+'">▶ 시작</button>'
+    +'<button class="t-reset" id="timerReset-'+id+'">↺ 리셋</button></div>'
+    +'</section>';
+}
+function openTimer(){
+  timerUI.open=true;
+  document.body.classList.add('timer-open');
+  $('timerRoot').innerHTML='<div id="timerBack" role="dialog" aria-modal="true" aria-label="아이별 타이머">'
+    +'<div class="timer-head"><h2>⏱️ 아이별 타이머</h2>'
+    +'<button class="icon-btn" id="timerCloseTop">닫기 ✕</button></div>'
+    +'<div id="timerDoneBanner"></div>'
+    +'<div class="timer-grid">'+timerKids.map(timerCardHtml).join('')+'</div>'
+    +'<p class="timer-hint">셋이 동시에 각자 돌릴 수 있어요. 끝나면 누구 타이머인지 알려주고 사이렌은 3분 뒤 자동으로 멈춰요. '
+    +'닫아도 타이머는 계속 가요.</p></div>';
   document.querySelectorAll('[data-timer-preset]').forEach(function(b){
-    b.onclick=function(){setTimerPreset(b.dataset.timerPreset)};
+    b.onclick=function(){var p=b.dataset.timerPreset.split(':');setTimerPreset(p[0],p[1])};
   });
   document.querySelectorAll('[data-timer-adjust]').forEach(function(b){
-    b.onclick=function(){adjustTimer(+b.dataset.timerAdjust)};
+    b.onclick=function(){var p=b.dataset.timerAdjust.split(':');adjustTimer(p[0],+p[1])};
   });
-  $('timerStart').onclick=timerStartPause;
-  $('timerReset').onclick=resetTimer;
-  $('timerClose').onclick=closeTimer;
+  timerKids.forEach(function(id){
+    $('timerStart-'+id).onclick=function(){timerStartPause(id)};
+    $('timerReset-'+id).onclick=function(){resetTimer(id)};
+  });
   $('timerCloseTop').onclick=closeTimer;
   updateTimerUI();
 }
 function closeTimer(){
-  if(timerState.finished)stopTimerSiren(true); /* 사이렌은 닫기로도 끌 수 있다 */
-  timerState.open=false;
+  timerUI.open=false;
   document.body.classList.remove('timer-open');
   $('timerRoot').innerHTML='';
   updateTimerButton();
 }
-function setTimerPreset(id){
-  var p=L.TIMER_PRESETS.filter(function(x){return x.id===id})[0];
-  if(!p)return;
-  stopTimerSiren(false);
-  clearInterval(timerState.interval);timerState.interval=null;
-  releaseTimerWakeLock();
-  timerState.presetId=id;timerState.total=p.seconds;timerState.remaining=p.seconds;
-  timerState.running=false;timerState.paused=false;timerState.finished=false;
-  timerState.alerted={};timerState.lastWhole=p.seconds;timerState.statusMsg='';
-  updateTimerUI();
+function clearTimerSiren(t){
+  if(t.sirenStopTimer){clearTimeout(t.sirenStopTimer);t.sirenStopTimer=null}
+  var s=t.siren;t.siren=null;
+  if(s){try{
+    var ctx=audioCtx,now=ctx?ctx.currentTime:0;
+    s.gain.gain.cancelScheduledValues(now);
+    s.gain.gain.setValueAtTime(Math.max(s.gain.gain.value,0.0001),now);
+    s.gain.gain.exponentialRampToValueAtTime(0.0001,now+0.08);
+    s.osc.stop(now+0.12);s.lfo.stop(now+0.12);
+  }catch(e){}}
 }
-function adjustTimer(deltaMin){
-  if(timerState.finished)return;
+function dismissFinished(t){
+  clearTimerSiren(t);
+  t.finished=false;t.remaining=t.total;t.alerted={};
+  t.lastWhole=Math.ceil(t.total);t.statusMsg='';
+  if(!anyTimerActive())releaseTimerWakeLock();
+}
+function setTimerPreset(id,presetId){
+  var t=timers[id];
+  var p=L.TIMER_PRESETS.filter(function(x){return x.id===presetId})[0];
+  if(!t||!p)return;
+  clearTimerSiren(t);
+  t.presetId=presetId;t.total=p.seconds;t.remaining=p.seconds;
+  t.running=false;t.paused=false;t.finished=false;
+  t.alerted={};t.lastWhole=p.seconds;t.statusMsg='';
+  syncTimerInterval();updateTimerUI();
+}
+function adjustTimer(id,deltaMin){
+  var t=timers[id];if(!t||t.finished)return;
   var delta=deltaMin*60;
-  var next=L.clampTimerSeconds(timerState.remaining+delta);
-  var applied=next-timerState.remaining;
-  timerState.remaining=next;
-  if(timerState.running||timerState.paused)
-    timerState.total=Math.max(next,timerState.total+applied);
-  else timerState.total=next;
-  if(timerState.running)timerState.endAt=Date.now()+next*1000;
-  timerState.lastWhole=Math.ceil(next);
+  var next=L.clampTimerSeconds(t.remaining+delta);
+  var applied=next-t.remaining;
+  t.remaining=next;
+  if(t.running||t.paused)t.total=Math.max(next,t.total+applied);
+  else t.total=next;
+  if(t.running)t.endAt=Date.now()+next*1000;
+  t.lastWhole=Math.ceil(next);
   L.TIMER_ALERTS.forEach(function(at){
-    if(next>at)delete timerState.alerted[at]; else timerState.alerted[at]=true;
+    if(next>at)delete t.alerted[at];else t.alerted[at]=true;
   });
-  timerState.statusMsg='';
+  t.statusMsg='';
   updateTimerUI();
 }
-function timerStartPause(){
-  if(timerState.finished){ /* 사이렌 끄기 -> 처음 시간으로 */
-    stopTimerSiren(false);
-    timerState.finished=false;timerState.remaining=timerState.total;
-    timerState.alerted={};timerState.lastWhole=Math.ceil(timerState.total);timerState.statusMsg='';
-    releaseTimerWakeLock();updateTimerUI();return;
-  }
-  if(timerState.running){ /* 일시정지 */
-    timerState.remaining=Math.max(0,(timerState.endAt-Date.now())/1000);
-    clearInterval(timerState.interval);timerState.interval=null;
-    timerState.running=false;timerState.paused=true;timerState.statusMsg='';
-    releaseTimerWakeLock();updateTimerUI();return;
+function timerStartPause(id){
+  var t=timers[id];if(!t)return;
+  if(t.finished){dismissFinished(t);updateTimerUI();return}
+  if(t.running){
+    t.remaining=Math.max(0,(t.endAt-Date.now())/1000);
+    t.running=false;t.paused=true;t.statusMsg='';
+    syncTimerInterval();updateTimerUI();return;
   }
   ensureAudio(true);
-  if(timerState.remaining<=0)timerState.remaining=timerState.total;
-  timerState.endAt=Date.now()+timerState.remaining*1000;
-  timerState.lastWhole=Math.ceil(timerState.remaining);
-  timerState.running=true;timerState.paused=false;timerState.statusMsg='';
-  clearInterval(timerState.interval);
-  timerState.interval=setInterval(timerTick,100);
-  requestTimerWakeLock();
+  if(t.remaining<=0)t.remaining=t.total;
+  t.endAt=Date.now()+t.remaining*1000;
+  t.lastWhole=Math.ceil(t.remaining);
+  t.running=true;t.paused=false;t.statusMsg='';
+  syncTimerInterval();requestTimerWakeLock();
   updateTimerUI();
 }
-function resetTimer(){
-  stopTimerSiren(false);
-  clearInterval(timerState.interval);timerState.interval=null;
-  releaseTimerWakeLock();
-  timerState.running=false;timerState.paused=false;timerState.finished=false;
-  timerState.remaining=timerState.total;timerState.alerted={};
-  timerState.lastWhole=Math.ceil(timerState.total);timerState.statusMsg='';
+function resetTimer(id){
+  var t=timers[id];if(!t)return;
+  clearTimerSiren(t);
+  t.running=false;t.paused=false;t.finished=false;
+  t.remaining=t.total;t.alerted={};
+  t.lastWhole=Math.ceil(t.total);t.statusMsg='';
+  syncTimerInterval();
+  if(!anyTimerActive())releaseTimerWakeLock();
   updateTimerUI();
+}
+function syncTimerInterval(){
+  var anyRunning=timerKids.some(function(id){return timers[id].running});
+  if(anyRunning&&!timerUI.interval)timerUI.interval=setInterval(timerTick,100);
+  if(!anyRunning&&timerUI.interval){clearInterval(timerUI.interval);timerUI.interval=null}
 }
 function timerTick(){
-  if(!timerState.running)return;
-  timerState.remaining=Math.max(0,(timerState.endAt-Date.now())/1000);
-  var whole=Math.ceil(timerState.remaining);
-  L.timerAlertsDue(timerState.total,timerState.lastWhole,whole).forEach(function(at){
-    if(timerState.alerted[at])return;
-    timerState.alerted[at]=true;
-    var msg='🔔 '+L.formatTimerLabel(at)+' 남았어요!';
-    timerState.statusMsg=msg;
-    setTimeout(function(){
-      if(timerState.statusMsg===msg){timerState.statusMsg='';updateTimerUI()}
-    },6000);
-    timerAlertChime(at);
+  timerKids.forEach(function(id){
+    var t=timers[id];if(!t.running)return;
+    t.remaining=Math.max(0,(t.endAt-Date.now())/1000);
+    var whole=Math.ceil(t.remaining);
+    L.timerAlertsDue(t.total,t.lastWhole,whole).forEach(function(at){
+      if(t.alerted[at])return;
+      t.alerted[at]=true;
+      var msg='🔔 '+member(id).name+' '+L.formatTimerLabel(at)+' 남았어요!';
+      t.statusMsg=msg;
+      setTimeout(function(){if(t.statusMsg===msg){t.statusMsg='';updateTimerUI()}},6000);
+      timerAlertChime(at);
+    });
+    if(whole!==t.lastWhole&&whole>=1&&whole<=10)
+      tone(740+(10-whole)*45,0,0.16,'sine',L.timerTickVolume(whole),true);
+    t.lastWhole=whole;
+    if(t.remaining<=0)finishTimer(id);
   });
-  if(whole!==timerState.lastWhole&&whole>=1&&whole<=10)
-    tone(740+(10-whole)*45,0,0.16,'sine',L.timerTickVolume(whole),true);
-  timerState.lastWhole=whole;
-  if(timerState.remaining<=0){finishTimer();return}
+  syncTimerInterval();
   updateTimerUI();
 }
-function finishTimer(){
-  clearInterval(timerState.interval);timerState.interval=null;
-  timerState.running=false;timerState.paused=false;timerState.finished=true;
-  timerState.remaining=0;timerState.lastWhole=0;
-  timerState.statusMsg='🚨 시간 끝! 사이렌 끄기를 눌러줘!';
-  if(!timerState.open)openTimer();
+function finishTimer(id){
+  var t=timers[id];
+  t.running=false;t.paused=false;t.finished=true;
+  t.remaining=0;t.lastWhole=0;
+  t.statusMsg='🚨 '+member(id).name+' 시간 끝! 사이렌 끄기를 눌러줘!';
+  if(!timerUI.open)openTimer();
   requestTimerWakeLock();
-  updateTimerUI();
-  startTimerSiren();
+  startTimerSiren(id);
   try{if(navigator.vibrate)navigator.vibrate([300,120,300,120,600])}catch(e){}
 }
 function timerAlertChime(at){
   var notes=at>=600?[880,1175]:at>=300?[880,1175,880]:[1047,1319,1047,1568];
   notes.forEach(function(f,i){tone(f,i*0.16,0.24,'sine',0.22,true)});
 }
-function startTimerSiren(){
-  stopTimerSiren(false);
+function startTimerSiren(id){
+  var t=timers[id];
+  clearTimerSiren(t);
   var ctx=ensureAudio(true);if(!ctx)return;
   try{
     var osc=ctx.createOscillator(),lfo=ctx.createOscillator(),
@@ -2385,70 +2452,63 @@ function startTimerSiren(){
     gain.gain.exponentialRampToValueAtTime(0.24,ctx.currentTime+0.08);
     osc.connect(gain);gain.connect(ctx.destination);
     osc.start();lfo.start();
-    timerState.siren={osc:osc,lfo:lfo,gain:gain};
+    t.siren={osc:osc,lfo:lfo,gain:gain};
+    /* 운용샘 결정: 사이렌은 3분 뒤 자동 멈춤(팝업·배너는 끌 때까지 유지) */
+    t.sirenStopTimer=setTimeout(function(){clearTimerSiren(t)},TIMER_SIREN_AUTO_STOP_MS);
   }catch(e){}
-}
-function stopTimerSiren(markDone){
-  var s=timerState.siren;timerState.siren=null;
-  if(s){
-    try{
-      var ctx=audioCtx,now=ctx?ctx.currentTime:0;
-      s.gain.gain.cancelScheduledValues(now);
-      s.gain.gain.setValueAtTime(Math.max(s.gain.gain.value,0.0001),now);
-      s.gain.gain.exponentialRampToValueAtTime(0.0001,now+0.08);
-      s.osc.stop(now+0.12);s.lfo.stop(now+0.12);
-    }catch(e){}
-  }
-  if(markDone&&timerState.finished){
-    timerState.finished=false;timerState.remaining=timerState.total;
-    timerState.alerted={};timerState.lastWhole=Math.ceil(timerState.total);timerState.statusMsg='';
-    releaseTimerWakeLock();
-  }
 }
 function requestTimerWakeLock(){
   try{
-    if(!navigator.wakeLock||timerState.wakeLock)return;
+    if(!navigator.wakeLock||timerUI.wakeLock)return;
     navigator.wakeLock.request('screen').then(function(lock){
-      timerState.wakeLock=lock;
-      lock.addEventListener('release',function(){timerState.wakeLock=null});
-      if(!timerState.running&&!timerState.finished)releaseTimerWakeLock();
+      timerUI.wakeLock=lock;
+      lock.addEventListener('release',function(){timerUI.wakeLock=null});
+      if(!anyTimerActive())releaseTimerWakeLock();
     }).catch(function(){});
   }catch(e){}
 }
 function releaseTimerWakeLock(){
-  var lock=timerState.wakeLock;timerState.wakeLock=null;
+  var lock=timerUI.wakeLock;timerUI.wakeLock=null;
   try{if(lock)lock.release()}catch(e){}
 }
 document.addEventListener('visibilitychange',function(){
-  if(document.visibilityState==='visible'&&(timerState.running||timerState.finished))
-    requestTimerWakeLock();
+  if(document.visibilityState==='visible'&&anyTimerActive())requestTimerWakeLock();
 });
 document.addEventListener('keydown',function(e){
-  if(timerState.open&&e.key==='Escape')closeTimer();
+  if(timerUI.open&&e.key==='Escape')closeTimer();
 });
 function updateTimerUI(){
   updateTimerButton();
-  if(!timerState.open)return;
+  if(!timerUI.open)return;
   var back=$('timerBack');if(!back)return;
-  var p=timerPreset();
-  back.classList.toggle('finished',timerState.finished);
-  document.querySelectorAll('[data-timer-preset]').forEach(function(b){
-    b.classList.toggle('on',b.dataset.timerPreset===timerState.presetId);
-  });
-  var clock=$('timerClock');
-  clock.textContent=L.formatTimer(timerState.remaining);
-  clock.classList.toggle('urgent',timerState.remaining<=60&&(timerState.running||timerState.paused));
-  $('timerBar').style.width=(timerState.total>0
-    ?Math.max(0,Math.min(100,timerState.remaining/timerState.total*100)):0)+'%';
-  $('timerStatus').textContent=timerState.statusMsg
-    ||(p.icon+' '+p.label+' '+L.formatTimerLabel(timerState.total)
-      +(timerState.running?' · 가는 중':timerState.paused?' · 일시정지':' · 시작을 눌러줘'));
-  var start=$('timerStart');
-  start.textContent=timerState.finished?'🔕 사이렌 끄기'
-    :timerState.running?'⏸ 일시정지':timerState.paused?'▶ 이어서 시작':'▶ 시작';
-  start.className=timerState.finished?'t-stop':timerState.running?'t-pause':'t-start';
-  document.querySelectorAll('[data-timer-adjust]').forEach(function(b){
-    b.disabled=timerState.finished;
+  var finished=timerKids.filter(function(id){return timers[id].finished});
+  back.classList.toggle('finished',finished.length>0);
+  $('timerDoneBanner').innerHTML=finished.length
+    ?'<div class="timer-done-banner">🚨 '+finished.map(function(id){
+        return esc(member(id).name)}).join(' · ')+' 시간 끝!</div>':'';
+  timerKids.forEach(function(id){
+    var t=timers[id],p=timerPresetOf(t);
+    var card=$('timerCard-'+id);if(!card)return;
+    card.classList.toggle('running',t.running||t.paused);
+    card.classList.toggle('finished',t.finished);
+    card.querySelectorAll('[data-timer-preset]').forEach(function(b){
+      b.classList.toggle('on',b.dataset.timerPreset===id+':'+t.presetId);
+    });
+    var clock=$('timerClock-'+id);
+    clock.textContent=L.formatTimer(t.remaining);
+    clock.classList.toggle('urgent',t.remaining<=60&&(t.running||t.paused));
+    $('timerBar-'+id).style.width=(t.total>0
+      ?Math.max(0,Math.min(100,t.remaining/t.total*100)):0)+'%';
+    $('timerStatus-'+id).textContent=t.statusMsg
+      ||(p.icon+' '+p.label+' '+L.formatTimerLabel(t.total)
+        +(t.running?' · 가는 중':t.paused?' · 일시정지':' · 시작을 눌러줘'));
+    var start=$('timerStart-'+id);
+    start.textContent=t.finished?'🔕 사이렌 끄기'
+      :t.running?'⏸ 일시정지':t.paused?'▶ 이어서 시작':'▶ 시작';
+    start.className=t.finished?'t-stop':t.running?'t-pause':'t-start';
+    card.querySelectorAll('[data-timer-adjust]').forEach(function(b){
+      b.disabled=t.finished;
+    });
   });
 }
 
