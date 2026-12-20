@@ -1,0 +1,385 @@
+const assert=require('assert'),fs=require('fs'),vm=require('vm'),crypto=require('crypto');
+const L=require('../logic.js');
+let pass=0;function ok(name,fn){fn();pass++;console.log('PASS',name)}
+// 한 줄 입력 파싱 (2026-12-19 토요일 기준)
+const sat=new Date(2026,11,19);
+ok('parse 토요일 2시 둘째 축구',()=>{const p=L.parseQuickInput('토요일 2시 둘째 축구',sat);assert.strictEqual(p.type,'event');assert.strictEqual(p.memberId,'kid2');assert.strictEqual(p.time,'14:00');assert.strictEqual(p.title,'축구');assert.strictEqual(p.date,'2026-12-26')});
+ok('parse 내일 하은 준비물',()=>{const p=L.parseQuickInput('내일 하은 준비물 색종이',sat);assert.strictEqual(p.type,'supply');assert.strictEqual(p.date,'2026-12-20');assert.strictEqual(p.title,'색종이')});
+ok('parse 장보기',()=>{assert.deepStrictEqual(L.parseQuickInput('장보기 우유'),{type:'shopping',title:'우유'})});
+// 달러 계산: 엄마 절반
+ok('달러 아빠 매우잘함 10, 엄마 5',()=>{assert.strictEqual(L.gradeDollars('매우잘함','dad'),10);assert.strictEqual(L.gradeDollars('매우잘함','mom'),5);assert.strictEqual(L.gradeDollars('잘함','mom'),3)});
+ok('평가 적용+중복 방지',()=>{const s=L.defaultState();s.quests.kid1.push({id:'q1',title:'독서'});assert.strictEqual(L.applyGrade(s,'kid1','q1','매우잘함','mom','2026-12-20'),5);assert.strictEqual(s.dollars.kid1,5);assert.throws(()=>L.applyGrade(s,'kid1','q1','잘함','mom','2026-12-20'))});
+ok('빈 상태 판정',()=>{assert.strictEqual(L.isEmptyState(null),true);assert.strictEqual(L.isEmptyState({members:[]}),true);assert.strictEqual(L.isEmptyState(L.defaultState()),false)});
+// Code.gs 모의 실행
+function mockBackend(){
+  const cells={};const props={};
+  const sheet={getRange:(a)=>({getValue:()=>cells[a]??'',setValue:(v)=>{cells[a]=v}})};
+  const ctx={
+    SpreadsheetApp:{getActiveSpreadsheet:()=>({getSheetByName:()=>sheet,insertSheet:()=>sheet})},
+    PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>{props[k]=v}})},
+    LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
+    Utilities:{DigestAlgorithm:{SHA_256:'sha256'},Charset:{UTF_8:'utf8'},computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s,'utf8').digest()].map(b=>b>127?b-256:b)},
+    ContentService:{MimeType:{JSON:'json'},createTextOutput:(t)=>({setMimeType(){return this},getContent:()=>t})},
+    console
+  };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(__dirname+'/../apps-script/Code.gs','utf8'),ctx);
+  const post=(body)=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify(body)}}).getContent());
+  const get=(action)=>JSON.parse(ctx.doGet({parameter:{action}}).getContent());
+  return {post,get,cells};
+}
+const be=mockBackend();const st=L.defaultState();
+ok('백엔드 status 미초기화',()=>{assert.deepStrictEqual(be.get('status'),{ok:true,initialized:false,version:0})});
+ok('백엔드 init+load 왕복',()=>{assert.strictEqual(be.post({action:'init',familyCode:'test1234',state:st}).version,1);const l=be.post({action:'load',familyCode:'test1234'});assert.strictEqual(l.ok,true);assert.strictEqual(l.state.members.length,5)});
+ok('백엔드 잘못된 가족 코드 거부',()=>{assert.strictEqual(be.post({action:'load',familyCode:'wrong'}).error,'bad_family_code')});
+ok('백엔드 빈 덮어쓰기 방지',()=>{assert.strictEqual(be.post({action:'save',familyCode:'test1234',baseVersion:1,state:{members:[]}}).error,'empty_state_rejected')});
+ok('백엔드 버전 충돌 방지',()=>{const s2=L.defaultState();s2.dollars.kid1=99;assert.strictEqual(be.post({action:'save',familyCode:'test1234',baseVersion:1,state:s2}).version,2);assert.strictEqual(be.post({action:'save',familyCode:'test1234',baseVersion:1,state:st}).error,'version_conflict');assert.strictEqual(be.post({action:'load',familyCode:'test1234'}).state.dollars.kid1,99)});
+
+// v0.2: 메시지 탭 / PWA / 달력 월·주 / 패드 레이아웃
+ok('v0.2 manifest 유효',()=>{const m=JSON.parse(fs.readFileSync(__dirname+'/../manifest.json','utf8'));assert.strictEqual(m.name,'우리집 대시보드');assert.strictEqual(m.display,'standalone');assert.strictEqual(m.orientation,'landscape');assert.ok(m.icons.length>=3)});
+ok('v0.2 아이콘 파일 존재',()=>{['icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png'].forEach(f=>assert.ok(fs.statSync(__dirname+'/../'+f).size>100,f))});
+ok('v0.2 메시지 탭·장보기 UI 제거',()=>{const h=fs.readFileSync(__dirname+'/../index.html','utf8');assert.ok(h.includes('아빠에게')&&h.includes('엄마에게')&&h.includes('메시지함'));assert.ok(!h.includes('🛒 장보기'));assert.ok(h.includes('rel="manifest"')&&h.includes('apple-mobile-web-app-capable'))});
+ok('v0.2 달력 월/주·터치 상세·패드 레이아웃',()=>{const h=fs.readFileSync(__dirname+'/../index.html','utf8');assert.ok(h.includes('월 보기')&&h.includes('주 보기')&&h.includes('month-grid'));assert.ok(h.includes('data-kid-card')&&h.includes('data-date')&&h.includes('kidDetail'));assert.ok(h.includes('min-width:1024px')&&h.includes('orientation:landscape'))});
+ok('v0.2 기존 state 하위호환',()=>{const s=L.defaultState();assert.ok(Array.isArray(s.requests)&&Array.isArray(s.shopping));s.requests.push({id:'r1',memberId:'kid1',text:'옛 부탁',status:'대기'});assert.strictEqual(s.requests[0].to,undefined)});
+
+
+// v0.3: 버튼 피드백/사운드/로딩/PIN 모달/캐릭터
+ok('v0.3 prompt·alert 제거, PIN 모달',()=>{const h=fs.readFileSync(__dirname+'/../index.html','utf8');assert.ok(!h.includes('prompt(')&&!h.includes('alert('));assert.ok(h.includes('openParentModal')&&h.includes('pin-pad')&&h.includes('pinFail'))});
+ok('v0.3 사운드 합성+토글',()=>{const h=fs.readFileSync(__dirname+'/../index.html','utf8');assert.ok(h.includes('AudioContext')&&h.includes('sndSuccess')&&h.includes('sndError')&&h.includes('fd_sound'))});
+ok('v0.3 로딩 스피너',()=>{const h=fs.readFileSync(__dirname+'/../index.html','utf8');assert.ok(h.includes('showLoading')&&h.includes('class="spinner"')&&h.includes('btn-spin')&&h.includes('불러오는 중'))});
+ok('v0.3 SVG 캐릭터 6종·표정',()=>{const h=fs.readFileSync(__dirname+'/../index.html','utf8');assert.ok(h.includes('charSVG')&&h.includes("kind==='mascot'")&&h.includes("kind==='haeun'")&&h.includes('cheer')&&h.includes('blink'));assert.ok(!h.includes('🦊')&&!h.includes('🐯')&&!h.includes('🐰'))});
+ok('v0.3 버튼 눌림·리플',()=>{const h=fs.readFileSync(__dirname+'/../index.html','utf8');assert.ok(h.includes('button:active')&&h.includes('ripple')&&h.includes('scale(.97)'))});
+
+// v0.3.1: PIN 4~6자리·깜빡임 제거·줌 방지·즉시 반응
+ok('v0.3.1 PIN 점 6칸·확인 활성화',()=>{const h=fs.readFileSync(__dirname+'/../index.html','utf8');assert.ok(h.includes('for(var i=0;i<6;i++)'));assert.ok(h.includes("ok.disabled=pinState.digits.length<4"));assert.ok(h.includes('4자리부터 확인'));assert.ok(h.includes("pinState.digits.length===6)submitPin()"))});
+ok('v0.3.1 PIN 부분 업데이트·리플 제외',()=>{const h=fs.readFileSync(__dirname+'/../index.html','utf8');assert.ok(h.includes('function updatePinUI'));assert.ok(!/function pinKey[\s\S]*?drawPin\(\)/.test(h.slice(h.indexOf('function pinKey'),h.indexOf('function pinFail'))));assert.ok(h.includes("closest('.pin-pad'))return"))});
+ok('v0.3.1 줌 방지',()=>{const h=fs.readFileSync(__dirname+'/../index.html','utf8');assert.ok(h.includes('maximum-scale=1')&&h.includes('user-scalable=no'));assert.ok(h.includes('touch-action:manipulation'));assert.ok(h.includes('gesturestart'));assert.ok(h.includes('input,select,textarea{font-size:18px}'))});
+ok('v0.3.1 키패드 pointerdown 즉시 반응',()=>{const h=fs.readFileSync(__dirname+'/../index.html','utf8');assert.ok(h.includes('b.onpointerdown'));assert.ok(h.includes('e.detail===0'))});
+ok('v0.3.1 방학 연동 예정 안내·퀘스트 유지',()=>{const h=fs.readFileSync(__dirname+'/../index.html','utf8');assert.ok(h.includes('방학 웹앱'));assert.ok(h.includes('data-check'))});
+
+console.log('\n총 '+pass+'개 테스트 통과');
+ok('v0.3.2 PIN 모달 불투명·줌/깜빡임 차단',()=>{const h=fs.readFileSync(__dirname+'/../index.html','utf8');assert.ok(h.includes('.modal-back.pin-mode{background:#fff6df'));assert.ok(h.includes('body.modal-open{overflow:hidden}'));assert.ok(h.includes('.pin-pad button{touch-action:none'));assert.ok(h.includes("back.addEventListener('touchend'"));assert.ok(h.includes('animation:none!important'));assert.ok(h.includes("openModal(html,pinMode)"))});
+
+// v0.4: 반복 일정 / 수정·삭제 / 부모 컨트롤
+ok('v0.4 매일 반복+종료일',()=>{const e={id:'e1',date:'2026-12-20',repeat:'daily',repeatUntil:'2026-12-22',exceptions:[]};
+  assert.strictEqual(L.eventOccursOn(e,'2026-12-19'),false);
+  assert.strictEqual(L.eventOccursOn(e,'2026-12-20'),true);
+  assert.strictEqual(L.eventOccursOn(e,'2026-12-22'),true);
+  assert.strictEqual(L.eventOccursOn(e,'2026-12-23'),false)});
+ok('v0.4 매주 반복',()=>{const e={id:'e2',date:'2026-12-19',repeat:'weekly',repeatUntil:'',exceptions:[]}; // 토요일
+  assert.strictEqual(L.eventOccursOn(e,'2026-12-26'),true);
+  assert.strictEqual(L.eventOccursOn(e,'2027-01-02'),true);
+  assert.strictEqual(L.eventOccursOn(e,'2026-12-25'),false)});
+ok('v0.4 매월 반복+말일 보정',()=>{const e={id:'e3',date:'2027-01-31',repeat:'monthly',repeatUntil:'',exceptions:[]};
+  assert.strictEqual(L.eventOccursOn(e,'2027-02-28'),true);
+  assert.strictEqual(L.eventOccursOn(e,'2027-03-31'),true);
+  assert.strictEqual(L.eventOccursOn(e,'2027-03-30'),false);
+  const e2={id:'e4',date:'2026-12-15',repeat:'monthly',repeatUntil:'2027-02-15',exceptions:[]};
+  assert.strictEqual(L.eventOccursOn(e2,'2027-01-15'),true);
+  assert.strictEqual(L.eventOccursOn(e2,'2027-03-15'),false)});
+ok('v0.4 예외일(이 일정만 삭제)',()=>{const evs=[{id:'e5',date:'2026-12-19',repeat:'weekly',repeatUntil:'',exceptions:[]}];
+  assert.strictEqual(L.removeEventOccurrence(evs,'e5','2026-12-26','one'),true);
+  assert.strictEqual(evs.length,1);
+  assert.strictEqual(L.eventOccursOn(evs[0],'2026-12-26'),false);
+  assert.strictEqual(L.eventOccursOn(evs[0],'2027-01-02'),true);
+  assert.strictEqual(L.removeEventOccurrence(evs,'e5','2027-01-02','all'),true);
+  assert.strictEqual(evs.length,0)});
+ok('v0.4 이 일정만 수정(detach)',()=>{const evs=[{id:'e6',memberId:'kid2',date:'2026-12-19',time:'14:00',title:'축구',repeat:'weekly',repeatUntil:'',exceptions:[]}];
+  const nu=L.detachOccurrence(evs,'e6','2026-12-26',{title:'축구(시간변경)',time:'15:00',date:'2026-12-26'},'e7');
+  assert.strictEqual(nu.repeat,'none');assert.strictEqual(nu.time,'15:00');
+  assert.strictEqual(L.occurrencesOn(evs,'2026-12-26').length,1);
+  assert.strictEqual(L.occurrencesOn(evs,'2026-12-26')[0].id,'e7');
+  assert.strictEqual(L.occurrencesOn(evs,'2027-01-02')[0].title,'축구')});
+ok('v0.4 옛 일정 하위호환+마이그레이션',()=>{const s=L.defaultState();
+  s.events.push({id:'old',memberId:'kid1',date:'2026-12-20',time:'',title:'옛 일정'});
+  s.dollars.kid1=42;delete s.settings;
+  const m=L.migrateState(s);
+  assert.strictEqual(m.events[0].repeat,'none');assert.deepStrictEqual(m.events[0].exceptions,[]);
+  assert.strictEqual(L.eventOccursOn(m.events[0],'2026-12-20'),true);
+  assert.strictEqual(L.eventOccursOn(m.events[0],'2026-12-21'),false);
+  assert.strictEqual(m.dollars.kid1,42);assert.ok(m.settings.parentPinHash)});
+ok('v0.4 occurrencesOn 정렬·원본 불변',()=>{const evs=[
+  {id:'b',date:'2026-12-19',time:'15:00',title:'B',repeat:'weekly',exceptions:[]},
+  {id:'a',date:'2026-12-26',time:'09:00',title:'A',repeat:'none'}];
+  const occ=L.occurrencesOn(evs,'2026-12-26');
+  assert.deepStrictEqual(occ.map(e=>e.id),['a','b']);
+  assert.strictEqual(occ[1].isRecurring,true);assert.strictEqual(evs[0].occurrenceDate,undefined)});
+ok('v0.4 수정·삭제·반복 폼·부모 패널 UI',()=>{const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('openEventForm')&&h.includes('confirmDeleteEvent'));
+  assert.ok(h.includes('이 일정만')&&h.includes('전체 반복'));
+  assert.ok(h.includes('evRepeat')&&h.includes('evUntilMode')&&h.includes('evSupply'));
+  assert.ok(h.includes('parentPanelHtml')&&h.includes('부모 컨트롤')&&h.includes('별도 앱이 아니라'));
+  assert.ok(h.includes('parentBanner')&&h.includes('오늘 할일 체크 현황'));
+  assert.ok(h.includes('occurrencesOn(state.events'))});
+
+/* v0.5 방학 웹앱 데이터 연동 */
+function vacSample(){return {
+  members:{dad:{pinHash:'x',balance:0,badges:[]},mom:{pinHash:'',balance:0,badges:[]},
+    kid1:{pinHash:'',balance:20,badges:[]},kid2:{pinHash:'',balance:5,badges:[]},kid3:{pinHash:'',balance:3,badges:[]}},
+  vacation:{kid1:{start:'2027-01-11',end:'2027-02-28'}},
+  timetable:{kid1:{0:[],1:[],2:[],3:[],4:[],5:[],6:[{id:'t1',time:'09:00',title:'수학 숙제'},{id:'t2',time:'10:00',title:'독서'}]},
+    kid2:{6:[]},kid3:{6:[{id:'t9',time:'09:30',title:'한글 쓰기'}]}},
+  checks:{'2026-12-19|kid1|t1':true},evaluations:{},events:[],coupons:[],savings:[],goals:[],stickers:[]};}
+ok('v0.5 방학앱 매핑: 하은=kid3, 오늘 퀘스트·잔액',()=>{
+  const vs=vacSample(); // 2026-12-19 토요일(dow 6)
+  assert.strictEqual(L.vacKidId('haeun'),'kid3');
+  assert.deepStrictEqual(L.vacStats(vs,'kid1','2026-12-19'),{done:1,total:2});
+  assert.strictEqual(L.vacTodayQuests(vs,'haeun','2026-12-19')[0].title,'한글 쓰기');
+  assert.strictEqual(L.vacBalance(vs,'haeun'),3);
+  assert.strictEqual(L.vacIsUsable(null),false);
+  assert.strictEqual(L.vacIsUsable({}),false);});
+ok('v0.5 방학앱 체크 토글·평가 규칙(엄마 절반, 재평가 차감)',()=>{
+  const vs=vacSample();
+  assert.strictEqual(L.vacToggleCheck(vs,'kid1','2026-12-19','t2'),true);
+  assert.strictEqual(vs.checks['2026-12-19|kid1|t2'],true);
+  assert.strictEqual(L.vacApplyGrade(vs,'haeun','good','mom','2026-12-19'),3.5);
+  assert.strictEqual(vs.members.kid3.balance,6.5);
+  assert.strictEqual(L.vacApplyGrade(vs,'haeun','best','dad','2026-12-19'),10);
+  assert.strictEqual(vs.members.kid3.balance,13);
+  assert.deepStrictEqual(vs.evaluations['2026-12-19|kid3'],{grade:'best',by:'dad',dollars:10});});
+ok('v0.5 연동 UI·코드 기기 저장·충돌 재적용',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('fd_vac_code')&&h.includes('localStorage.setItem'));
+  assert.ok(h.includes('vacMutate')&&h.includes("r.error==='conflict'"));
+  assert.ok(h.includes('family-vacation-plan')&&h.includes('방학앱 열기'));
+  assert.ok(h.includes('vVacationLinked')&&h.includes('data-vac-check')&&h.includes('data-vac-grade'));
+  assert.ok(!h.includes('vacCode:vacCode')&&!h.includes('state.vacCode'));});
+
+/* v0.6 페이스타임·문자 */
+ok('v0.6 연락 링크 생성·마스킹',()=>{
+  assert.strictEqual(L.contactLink('video','010-1234-5678'),'facetime://01012345678');
+  assert.strictEqual(L.contactLink('audio','dad@example.com'),'facetime-audio://dad%40example.com');
+  assert.strictEqual(L.contactLink('sms','01012345678','아빠, 전화해줘요'),'sms:01012345678?&body='+encodeURIComponent('아빠, 전화해줘요'));
+  assert.strictEqual(L.contactLink('video',''),'');
+  assert.strictEqual(L.maskContact('010-1234-5678'),'***-****-5678');
+  assert.strictEqual(L.maskContact('dad@example.com'),'da***@example.com');});
+ok('v0.6 연락 카드·확인 모달·기기 저장 UI',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('fd_contacts')&&h.includes('contactCardHtml')&&h.includes('bindContactCard'));
+  assert.ok(h.includes('걸까요?')&&h.includes('callGo'));
+  assert.ok(h.includes('openSmsModal')&&h.includes('전화해줘요')&&h.includes('홈 화면에서 대시보드로 돌아와요'));
+  assert.ok(h.includes('data-contact-save')&&h.includes('data-contact-clear')&&h.includes('maskContact'));
+  assert.ok(!h.includes('state.contacts'));});
+console.log('\nv0.6 포함 총 '+pass+'개 테스트 통과');
+
+/* v0.7 복수 요일·복수 참여자·모달 고정·한 화면 */
+ok('v0.7 매주 복수 요일(월·수)',()=>{
+  const e={id:'w1',date:'2026-12-21',repeat:'weekly',repeatDays:[1,3],repeatUntil:'',exceptions:[]}; // 12/21 월
+  assert.strictEqual(L.eventOccursOn(e,'2026-12-21'),true);  // 월
+  assert.strictEqual(L.eventOccursOn(e,'2026-12-23'),true);  // 수
+  assert.strictEqual(L.eventOccursOn(e,'2026-12-22'),false); // 화
+  assert.strictEqual(L.eventOccursOn(e,'2026-12-28'),true);
+  assert.strictEqual(L.eventOccursOn(e,'2026-12-16'),false); // 시작 전 수요일
+  const e2={id:'w2',date:'2026-12-21',repeat:'weekly',repeatDays:[1,3],repeatUntil:'2026-12-23',exceptions:['2026-12-23']};
+  assert.strictEqual(L.eventOccursOn(e2,'2026-12-23'),false); // 예외일
+  assert.strictEqual(L.eventOccursOn(e2,'2026-12-28'),false); // 종료일 이후
+  const old={id:'w3',date:'2026-12-19',repeat:'weekly',exceptions:[]}; // 옛 단일 매주 호환
+  assert.strictEqual(L.eventOccursOn(old,'2026-12-26'),true);
+  assert.strictEqual(L.eventOccursOn(old,'2026-12-25'),false);});
+ok('v0.7 복수 참여자+마이그레이션',()=>{
+  const e={id:'m1',memberId:'kid1',memberIds:['kid1','kid2','haeun'],date:'2026-12-20',repeat:'none'};
+  assert.deepStrictEqual(L.eventMemberIds(e),['kid1','kid2','haeun']);
+  assert.strictEqual(L.eventHasMember(e,'kid2'),true);
+  assert.strictEqual(L.eventHasMember(e,'dad'),false);
+  assert.deepStrictEqual(L.eventMemberIds({memberId:'kid2'}),['kid2']); // 옛 단일 호환
+  const s=L.defaultState();
+  s.events.push({id:'old',memberId:'kid1',date:'2026-12-20',title:'옛 일정'});
+  const m=L.migrateState(s);
+  assert.deepStrictEqual(m.events[0].memberIds,['kid1']);
+  assert.deepStrictEqual(m.events[0].repeatDays,[]);
+  assert.strictEqual(m.schema,3);
+  const evs=[{id:'r1',memberId:'kid1',memberIds:['kid1','haeun'],date:'2026-12-21',time:'16:00',title:'수영',repeat:'weekly',repeatDays:[1,3],exceptions:[]}];
+  const nu=L.detachOccurrence(evs,'r1','2026-12-23',{title:'수영(변경)',date:'2026-12-23'},'r2');
+  assert.deepStrictEqual(nu.memberIds,['kid1','haeun']);
+  assert.strictEqual(nu.repeat,'none');assert.deepStrictEqual(nu.repeatDays,[]);});
+ok('v0.7 UI: 토글·모달 고정·설정 접기·연락줄·한 화면',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('data-ev-member')&&h.includes('data-ev-family')&&h.includes('가족 모두'));
+  assert.ok(h.includes('data-ev-day')&&h.includes('매주 요일 (여러 개 선택 가능)'));
+  assert.ok(h.includes('.modal{animation:none!important')&&h.includes('overflow-y:auto'));
+  assert.ok(h.includes('settingsBtn')&&h.includes('settingsBox'));
+  assert.ok(!h.includes('panelGrade')); // 컨트롤 패널 평가 제거
+  assert.ok(h.includes('contact-strip')&&!h.includes('contactCardHtml(){')===false);
+  assert.ok(h.includes('body[data-tab="today"]')&&h.includes('100dvh'));
+  assert.ok(h.includes('suppliesBigHtml'));});
+console.log('\nv0.7 포함 총 '+pass+'개 테스트 통과');
+
+/* v0.7.1 패드 잘림·흐릿 수정 */
+ok('v0.7.1 UI: safe-area·flex 한 화면·부모모드 스크롤',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('env(safe-area-inset-top)')); // 상단 상태바 겹침 방지
+  assert.ok(h.includes('env(safe-area-inset-bottom)'));
+  assert.ok(!h.includes('calc(100dvh - 150px)')&&!h.includes('calc(100dvh - 182px)')); // 하드코딩 높이 제거
+  assert.ok(h.includes('body[data-tab="today"]:not(.parent-on) #app{height:100dvh;display:flex'));
+  assert.ok(h.includes('body[data-tab="today"]:not(.parent-on) nav#tabs{position:static'));
+  assert.ok(h.includes('body[data-tab="today"].parent-on{height:auto;overflow:visible}'));
+  assert.ok(h.includes('minmax(0,6fr)')); // 좌우 잘림 방지
+  assert.ok(!h.includes('backdrop-filter'));
+  assert.ok(h.includes('color:#2f7a00')&&h.includes('text-shadow:none')); // 제목 진하게
+  assert.ok(h.includes('overflow-x:hidden;max-width:100%'));}); // 가로 넘침 차단
+console.log('\nv0.7.1 포함 총 '+pass+'개 테스트 통과');
+
+/* v0.8 구글캘린더 가져오기 */
+ok('v0.8 gcal 매핑: 시간 일정·종일·장소·원본 id',()=>{
+  const g={id:'ev1',calendarId:'cal1',calendarName:'가족',title:' 축구 ',start:'2026-12-26T14:00',end:'2026-12-26T15:00',allDay:false,location:'운동장',description:'물병'};
+  const e=L.gcalToDashEvent(g,['kid2','haeun'],'g1');
+  assert.strictEqual(e.date,'2026-12-26');assert.strictEqual(e.time,'14:00');
+  assert.strictEqual(e.title,'축구');assert.deepStrictEqual(e.memberIds,['kid2','haeun']);
+  assert.strictEqual(e.memberId,'kid2');assert.strictEqual(e.source,'gcal');
+  assert.strictEqual(e.sourceId,'ev1');assert.strictEqual(e.location,'운동장');assert.strictEqual(e.note,'물병');
+  assert.ok(e.sourceKey.includes('cal1|ev1|2026-12-26|14:00'));
+  const all=L.gcalToDashEvent({id:'ev2',calendarId:'cal1',title:'여행',start:'2027-01-03',end:'2027-01-04',allDay:true},[],'g2');
+  assert.strictEqual(all.time,'');assert.strictEqual(all.allDay,true);
+  assert.deepStrictEqual(all.memberIds,['kid1']);});
+ok('v0.8 gcal 중복 판정: 원본 id·제목+날짜+시간·반복 발생일',()=>{
+  const g={id:'ev1',calendarId:'cal1',title:'축구',start:'2026-12-26T14:00',allDay:false};
+  const imported=L.gcalToDashEvent(g,['kid2'],'g1');
+  assert.strictEqual(L.gcalIsDuplicate([imported],g),true); // 재가져오기 중복
+  assert.strictEqual(L.gcalIsDuplicate([{id:'x',title:' 축구 ',date:'2026-12-26',time:'14:00',repeat:'none'}],g),true);
+  assert.strictEqual(L.gcalIsDuplicate([{id:'x',title:'축구',date:'2026-12-26',time:'15:00',repeat:'none'}],g),false);
+  const weekly={id:'w',title:'축구',date:'2026-12-19',time:'14:00',repeat:'weekly',repeatDays:[6],exceptions:[]};
+  assert.strictEqual(L.gcalIsDuplicate([weekly],g),true); // 12/26 토요일 발생
+  assert.strictEqual(L.gcalIsDuplicate([],g),false);});
+ok('v0.8 백엔드 calendars/calendarEvents+가족 코드+권한 오류',()=>{
+  const cells={};const props={};
+  const sheet={getRange:(a)=>({getValue:()=>cells[a]??'',setValue:(v)=>{cells[a]=v}})};
+  const mkEv=(id,title,start,end,allDay)=>({getId:()=>id,getTitle:()=>title,
+    getStartTime:()=>start,getEndTime:()=>end,isAllDayEvent:()=>allDay,
+    getLocation:()=>'운동장',getDescription:()=>'메모'});
+  const cal={getId:()=>'cal1',getName:()=>'가족',isMyPrimaryCalendar:()=>true,
+    getEvents:(from,to)=>[mkEv('ev1','축구',new Date(2026,11,26,14,0),new Date(2026,11,26,15,0),false),
+      mkEv('ev2','여행',new Date(2027,0,3),new Date(2027,0,4),true)]};
+  const ctx={
+    SpreadsheetApp:{getActiveSpreadsheet:()=>({getSheetByName:()=>sheet,insertSheet:()=>sheet})},
+    PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>{props[k]=v}})},
+    LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
+    Utilities:{DigestAlgorithm:{SHA_256:'sha256'},Charset:{UTF_8:'utf8'},
+      computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s,'utf8').digest()].map(b=>b>127?b-256:b),
+      formatDate:(d,tz,f)=>{const p=n=>String(n).padStart(2,'0');
+        const base=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+        return f==='yyyy-MM-dd'?base:base+'T'+p(d.getHours())+':'+p(d.getMinutes())}},
+    Session:{getScriptTimeZone:()=>'Asia/Seoul'},
+    CalendarApp:{getAllCalendars:()=>[cal],getCalendarById:id=>id==='cal1'?cal:null},
+    ContentService:{MimeType:{JSON:'json'},createTextOutput:(t)=>({setMimeType(){return this},getContent:()=>t})},
+    console};
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(__dirname+'/../apps-script/Code.gs','utf8'),ctx);
+  const post=(body)=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify(body)}}).getContent());
+  assert.strictEqual(post({action:'init',familyCode:'test1234',state:L.defaultState()}).ok,true);
+  assert.strictEqual(post({action:'calendars',code:'wrong'}).error,'bad_family_code');
+  const cals=post({action:'calendars',code:'test1234'});
+  assert.deepStrictEqual(cals.calendars,[{id:'cal1',name:'가족',primary:true}]);
+  const evs=post({action:'calendarEvents',code:'test1234',calendarId:'cal1',from:'2026-12-01',to:'2027-01-31'});
+  assert.strictEqual(evs.ok,true);assert.strictEqual(evs.events.length,2);
+  assert.strictEqual(evs.events[0].start,'2026-12-26T14:00');
+  assert.strictEqual(evs.events[0].location,'운동장');
+  assert.strictEqual(evs.events[1].allDay,true);assert.strictEqual(evs.events[1].start,'2027-01-03');
+  assert.strictEqual(post({action:'calendarEvents',code:'test1234',calendarId:'cal1',from:'2026-01-01',to:'2026-12-31'}).error,'range_too_long');
+  // 권한 승인 전: CalendarApp이 권한 오류를 던지면 안내 코드로 변환
+  ctx.CalendarApp={getAllCalendars:()=>{throw new Error('You do not have permission to call CalendarApp.getAllCalendars')}};
+  const denied=post({action:'calendars',code:'test1234'});
+  assert.strictEqual(denied.error,'calendar_permission_needed');
+  assert.ok(denied.message.includes('권한 승인'));});
+ok('v0.8 UI: 설정 안 캘린더 가져오기·미리보기·승인 안내',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('📅 구글캘린더 가져오기')&&h.includes('gcalLoad')&&h.includes('gcalPreview')&&h.includes('gcalImport'));
+  assert.ok(h.includes('data-gcal-cal')&&h.includes('data-gcal-ev')); // v0.9 전역 참여자 선택은 자동 지정으로 교체
+  assert.ok(h.includes('이미 있음')&&h.includes('gcalIsDuplicate'));
+  assert.ok(h.includes('처음 한 번 구글 권한 승인이 필요해요'));
+  assert.ok(h.includes("action:'calendars'")&&h.includes("action:'calendarEvents'"));
+  const gs=fs.readFileSync(__dirname+'/../apps-script/Code.gs','utf8');
+  assert.ok(gs.includes('calendar.readonly')&&gs.includes('spreadsheets.currentonly'));
+  assert.ok(gs.includes('CalendarApp.getAllCalendars')&&gs.includes('getEvents(from, end)'));
+  const mf=JSON.parse(fs.readFileSync(__dirname+'/../apps-script/appsscript.json','utf8'));
+  assert.ok(mf.oauthScopes.includes('https://www.googleapis.com/auth/calendar.readonly'));});
+ok('v0.8.1 기본 API 내장: ?api= 없이도 동작',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes("var DEFAULT_API='https://script.google.com/macros/s/AKfycbwXyJio56Isd6Jx-fkN6WCyxZc12WW_fsypxTRV5kpaA1hmpB_h65kNBEuQf4c-4fZD/exec'"));
+  assert.ok(h.includes("params.get('api')||localStorage.getItem('fd_api')||DEFAULT_API"));
+  const mf=JSON.parse(fs.readFileSync(__dirname+'/../manifest.json','utf8'));
+  assert.ok(mf.start_url.includes('api='));});
+console.log('\nv0.8.1 포함 총 '+pass+'개 테스트 통과');
+
+/* v0.8.2 상단 연동 아이콘 토글·중복 메뉴 제거 */
+ok('v0.8.2 UI: 상단 ⚙️ 고정 바인딩·열릴 때만 렌더·부모모드 전용',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  // 상단 헤더에 고정 아이콘 1개, 아이모드에서는 hidden
+  assert.strictEqual((h.match(/id="settingsBtn"/g)||[]).length,1);
+  assert.ok(h.includes('id="settingsBtn"')&&h.includes('aria-expanded="false" hidden'));
+  assert.ok(h.includes('sb.hidden=!parent')); // 아이모드 숨김
+  assert.ok(h.includes("if(!parent){sndClick();openParentModal();return}")); // 눌러도 PIN 요구
+  // 핸들러는 boot에서 정적 DOM에 1회 바인딩(렌더로 소실되지 않음), 소리·토글 포함
+  assert.ok(h.includes("$('settingsBtn').onclick=function(){"));
+  assert.ok(h.includes('settingsOpen=!settingsOpen;sndClick();render();'));
+  assert.ok(h.includes("sb.classList.toggle('on',settingsOpen)")); // 눌림 표시
+  // 설정 메뉴는 열릴 때만 DOM에 렌더, 닫으면 제거(중복·잔류 없음)
+  assert.ok(h.includes("$('settingsArea').innerHTML=parent&&settingsOpen?settingsHtml():'';"));
+  assert.strictEqual((h.match(/id="vacCodeInput"/g)||[]).length,1);
+  assert.strictEqual((h.match(/id="gcalLoad"/g)||[]).length,1);
+  assert.ok(!h.includes('settingsToggle')); // 옛 패널 토글 제거
+  const panel=h.slice(h.indexOf('function parentPanelHtml()'),h.indexOf('function settingsHtml()'));
+  assert.ok(!panel.includes('vacCodeInput')&&!panel.includes('gcalHtml()')&&!panel.includes('data-contact-save'));
+  assert.ok(h.includes('function bindSettings()')&&h.includes('bindSettings();'));
+  assert.ok(h.includes('settingsOpen=false;render();sndClick()')); // 부모모드 끄면 설정도 닫힘
+});
+console.log('\nv0.8.2 포함 총 '+pass+'개 테스트 통과');
+
+/* v0.9 하단 메뉴 축소·숨김 / 참여자 자동 구분 / 자동 동기화 */
+ok('v0.9 참여자 자동 구분 규칙',()=>{
+  assert.deepStrictEqual(L.gcalAutoMembers('하민 병원 예약'),['kid1']);
+  assert.deepStrictEqual(L.gcalAutoMembers('하준 축구'),['kid2']);
+  assert.deepStrictEqual(L.gcalAutoMembers('박지성축구센터 크리스마스 휴무 (둘째 아들)'),['kid2']);
+  assert.deepStrictEqual(L.gcalAutoMembers('하민 야구'),['kid1']);
+  assert.deepStrictEqual(L.gcalAutoMembers('배드민턴 레슨 (하민·하은)'),['kid1','haeun']);
+  assert.deepStrictEqual(L.gcalAutoMembers('하은 방송댄스'),['haeun']);
+  assert.deepStrictEqual(L.gcalAutoMembers('와이프 생일'),['mom']);
+  assert.deepStrictEqual(L.gcalAutoMembers('하민 생일'),['kid1']);
+  assert.deepStrictEqual(L.gcalAutoMembers('아버지 생일'),L.FAMILY_ALL);
+  assert.deepStrictEqual(L.gcalAutoMembers('카니발 타이어 점검'),['dad']);
+  assert.deepStrictEqual(L.gcalAutoMembers('아빠 겨울방학'),L.FAMILY_ALL);
+  assert.deepStrictEqual(L.gcalAutoMembers('소노벨 비발디파크 숙박'),L.FAMILY_ALL);
+  assert.deepStrictEqual(L.gcalAutoMembers('뭔지 모를 일정'),L.FAMILY_ALL);});
+ok('v0.9 자동 동기화 병합: 추가·수정·삭제·수동 보호',()=>{
+  const g=(id,title,start)=>({id,calendarId:'fam',calendarName:'가족',title,start,
+    end:start,allDay:false,location:'',description:''});
+  const manual={id:'m1',memberId:'kid1',memberIds:['kid1'],date:'2026-12-21',time:'10:00',
+    title:'직접 만든 일정',repeat:'none',repeatDays:[],repeatUntil:'',exceptions:[]};
+  const old=L.gcalToDashEvent(g('a','하준 축구','2026-12-26T10:00'),['dad','mom','kid1','kid2','haeun'],'g-old');
+  const edited=L.gcalToDashEvent(g('b','하민 야구','2026-12-26T11:00'),['kid1'],'g-edited');
+  edited.memberIds=['kid1','dad'];edited.memberId='kid1';edited.memberManual=true;
+  const gone=L.gcalToDashEvent(g('c','하은 방송댄스','2026-12-26T11:00'),['haeun'],'g-gone');
+  const outside=L.gcalToDashEvent(g('d','먼 미래 일정','2027-06-01T10:00'),['dad'],'g-out');
+  const res=L.gcalSyncMerge([manual,old,edited,gone,outside],
+    [g('a','하준 축구','2026-12-26T10:30'),g('b','하민 야구','2026-12-26T11:00'),
+     g('e','배드민턴 레슨','2026-12-21T18:30')],
+    {from:'2026-12-20',to:'2027-03-20',calendarIds:['fam'],newId:(x,n)=>'g-new-'+n});
+  assert.strictEqual(res.added,1);assert.strictEqual(res.updated,1);assert.strictEqual(res.removed,1);
+  const byId={};res.events.forEach(e=>byId[e.id]=e);
+  assert.ok(byId['m1']); // 수동 일정 유지
+  assert.strictEqual(byId['g-old'].time,'10:30'); // 시간 수정 반영
+  assert.deepStrictEqual(byId['g-old'].memberIds,['kid2']); // 참여자 자동 교정
+  assert.deepStrictEqual(byId['g-edited'].memberIds,['kid1','dad']); // 수동 수정 보호
+  assert.ok(!byId['g-gone']); // 구글에서 지워진 일정 제거
+  assert.ok(byId['g-out']); // 범위 밖 유지
+  assert.deepStrictEqual(byId['g-new-0'].memberIds,['kid1','haeun']);
+  // tombstone: 부모가 지운 일정은 되살리지 않음
+  const res2=L.gcalSyncMerge([],[g('z','하준 축구','2026-12-26T10:00')],
+    {from:'2026-12-20',to:'2027-03-20',calendarIds:['fam'],
+     tombstones:[L.gcalIdentityKey(g('z','하준 축구','2026-12-26T10:00'))]});
+  assert.strictEqual(res2.added,0);assert.strictEqual(res2.events.length,0);});
+ok('v0.9 UI: 작은 하단 메뉴·숨김 토글·자동 동기화·버전',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  assert.ok(h.includes('id="tabsHideBtn"')&&h.includes('id="tabsShowBtn"'));
+  assert.ok(h.includes("localStorage.getItem('fd_tabs_hidden')"));
+  assert.ok(h.includes('body.tabs-hidden nav#tabs{display:none}'));
+  assert.ok(h.includes('nav#tabs button .tab-icon svg{width:23px'));
+  assert.ok(h.includes('gcalAutoSync')&&h.includes('10*60*1000')&&h.includes('startGcalAutoSync()'));
+  assert.ok(h.includes("c.name==='가족'")); // 선택 없으면 가족 캘린더
+  assert.ok(h.includes('gcalSyncMerge')&&h.includes('fd_gcal_last_sync'));
+  assert.ok(h.includes('gcalWhoHtml(g)')); // 미리보기 자동 참여자
+  assert.ok(h.includes('memberManual=true')); // 수동 수정 보호 표시
+  assert.ok(h.includes('gcalTombstones'));
+  assert.ok(h.includes('v0.9.0')&&h.includes('logic.js?v=090'));
+  assert.ok(!h.includes('data-gcal-member')); // 전역 참여자 선택 제거
+});
+console.log('\nv0.9.0 포함 총 '+pass+'개 테스트 통과');
