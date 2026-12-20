@@ -337,6 +337,12 @@
   }
 
   /* ---- v0.9 참여자 자동 구분 + 자동 동기화 ---- */
+  // 가족 이름 목록에 없는 생일(친구·지인)은 가족 일정이 아니라 동기화에서 제외한다.
+  var FAMILY_BIRTHDAY_RE = /하민|하준|하은|와이프|엄마|아빠|박운용|아버지|어머니|동생|장모|장인|첫째|둘째|셋째/;
+  function gcalIsExcluded(title) {
+    var t = String(title || '').replace(/\s+/g, '');
+    return /생일/.test(t) && !FAMILY_BIRTHDAY_RE.test(t);
+  }
   var FAMILY_ALL = ['dad', 'mom', 'kid1', 'kid2', 'haeun'];
   // 제목 키워드로 참여자 자동 지정. kid1=하민(첫째), kid2=하준(둘째), haeun=하은.
   function gcalAutoMembers(title) {
@@ -368,71 +374,135 @@
   function eventIdentityKey(e) {
     return e && e.sourceId ? String(e.calendarId || '') + '|' + String(e.sourceId) + '|' + String(e.date || '') : '';
   }
-  /* 자동 동기화 병합(순수 함수): incoming(구글 원본 배열)을 existing에 반영한 새 배열 반환.
-     - 새 일정 추가(참여자 자동 지정), 바뀐 일정 수정, 범위 안에서 구글에서 사라진 gcal 일정 제거
-     - 대시보드에서 직접 만든 일정과 범위 밖/다른 캘린더 일정은 건드리지 않음
+  /* 자동 동기화 병합(순수 함수): 구글캘린더가 중심이다.
+     - 새 일정 추가(참여자 자동 지정), 바뀐 일정 수정, 구글에서 사라진 gcal 일정 제거
+     - 선택되지 않은 캘린더에서 예전에 가져온 gcal 일정도 제거
+     - sourceKey/calendarId가 없는 옛 가져오기 일정(source:'gcal' 등 표시가 있는 것)은
+       제목+날짜+시간으로 맞춰 갱신하고, 구글에 없으면 제거
+     - 가족 이름 목록에 없는 생일은 제외하고, 이미 들어와 있는 것도 제거
+     - 대시보드에서 직접 만든 수동 일정(가져오기 표시 없음)은 건드리지 않음
      - memberManual=true인 일정은 참여자를 덮어쓰지 않음
      - tombstones에 있는 일정은 부모가 대시보드에서 지운 것이라 다시 넣지 않음 */
+  function isGcalEvent(e) {
+    return !!e && (e.source === 'gcal' || !!e.sourceKey || !!e.sourceId || !!e.calendarId || !!e.calendarName);
+  }
+  function eventCalendarId(e) {
+    if (e && e.calendarId) return String(e.calendarId);
+    if (e && e.sourceKey) return String(e.sourceKey).split('|')[0] || '';
+    return '';
+  }
+  function eventSourceIdOf(e) {
+    if (e && e.sourceId) return String(e.sourceId);
+    if (e && e.sourceKey) return String(e.sourceKey).split('|')[1] || '';
+    return '';
+  }
+  function eventIdentityKey2(e) {
+    var sid = eventSourceIdOf(e);
+    return sid ? eventCalendarId(e) + '|' + sid + '|' + String(e.date || '') : '';
+  }
+  function legacyKey(title, date, time) {
+    return normTitle(title) + '|' + String(date || '') + '|' + String(time || '');
+  }
+  function occursInRange(e, from, to) {
+    if (!from || !to) return true;
+    if (e.date >= from && e.date <= to) return true;
+    if (!isRecurring(e)) return false;
+    var d = new Date(from + 'T00:00:00'), end = new Date(to + 'T00:00:00');
+    for (var i = 0; i < 400 && d <= end; i++) {
+      if (eventOccursOn(e, fmtDate(d))) return true;
+      d.setDate(d.getDate() + 1);
+    }
+    return false;
+  }
   function gcalSyncMerge(existingEvents, incoming, opts) {
     opts = opts || {};
     var from = opts.from || '', to = opts.to || '';
-    var calIds = opts.calendarIds || [];
+    var calIds = (opts.calendarIds || []).map(String);
     var tomb = {};
     (opts.tombstones || []).forEach(function (k) { tomb[k] = true; });
-    var events = (existingEvents || []).slice();
-    var byIdentity = {}, bySourceKey = {};
+    var added = 0, updated = 0, removed = 0, n = 0;
+    // 1) 제외 대상(가족 아닌 생일) 기존 gcal 일정 먼저 제거
+    var events = (existingEvents || []).filter(function (e) {
+      if (isGcalEvent(e) && gcalIsExcluded(e.title)) { removed++; return false; }
+      return true;
+    });
+    var byIdentity = {}, bySourceKey = {}, byLegacy = {};
     events.forEach(function (e) {
-      if (e.source !== 'gcal') return;
-      var ik = eventIdentityKey(e);
+      if (!isGcalEvent(e)) return;
+      var ik = eventIdentityKey2(e);
       if (ik && !byIdentity[ik]) byIdentity[ik] = e;
       if (e.sourceKey && !bySourceKey[e.sourceKey]) bySourceKey[e.sourceKey] = e;
+      if (!isRecurring(e)) {
+        var lk = legacyKey(e.title, e.date, e.time);
+        if (!byLegacy[lk]) byLegacy[lk] = e;
+      }
     });
-    var seen = {}, added = 0, updated = 0, removed = 0, n = 0;
+    var seen = {}, matched = {}, incomingTitleTime = {};
     (incoming || []).forEach(function (g) {
+      if (gcalIsExcluded(g.title)) return;
       var ik = gcalIdentityKey(g), sk = gcalSourceKey(g);
       if (!ik || seen[ik]) return;
       seen[ik] = true;
+      incomingTitleTime[legacyKey(g.title, '', gcalTimeOf(g))] = true;
       if (tomb[ik] || tomb[sk]) return;
-      var cur = byIdentity[ik] || bySourceKey[sk];
+      var cur = byIdentity[ik] || bySourceKey[sk]
+        || byLegacy[legacyKey(g.title, gcalDateOf(g), gcalTimeOf(g))];
+      // 옛 일정 매칭은 가져오기 표시가 있는 것만 (직접 만든 수동 일정은 건드리지 않음)
+      if (cur && !isGcalEvent(cur)) cur = null;
       if (cur) {
-        var before = JSON.stringify([cur.title, cur.date, cur.time, cur.end, cur.location, cur.note, cur.memberIds]);
+        matched[cur.id] = true;
+        var before = JSON.stringify([cur.title, cur.date, cur.time, cur.end, cur.location, cur.note, cur.memberIds, cur.sourceKey, cur.calendarId]);
         cur.title = String(g.title || '(제목 없음)').trim() || '(제목 없음)';
         cur.date = gcalDateOf(g); cur.time = gcalTimeOf(g);
         cur.end = String(g.end || ''); cur.allDay = !!g.allDay;
         cur.location = String(g.location || ''); cur.note = String(g.description || '');
+        cur.source = 'gcal';
+        cur.sourceId = String(g.id || '');
+        cur.calendarId = String(g.calendarId || '');
         cur.calendarName = String(g.calendarName || cur.calendarName || '');
         cur.sourceKey = sk;
         if (!cur.memberManual) {
           cur.memberIds = gcalAutoMembers(g.title);
           cur.memberId = cur.memberIds[0];
         }
-        if (JSON.stringify([cur.title, cur.date, cur.time, cur.end, cur.location, cur.note, cur.memberIds]) !== before) updated++;
+        if (JSON.stringify([cur.title, cur.date, cur.time, cur.end, cur.location, cur.note, cur.memberIds, cur.sourceKey, cur.calendarId]) !== before) updated++;
         return;
       }
       // 같은 제목·날짜·시간의 수동 일정이 있으면 중복으로 보고 넣지 않는다
       var dupManual = events.some(function (e) {
-        return e.source !== 'gcal' && normTitle(e.title) === normTitle(g.title)
+        return !isGcalEvent(e) && normTitle(e.title) === normTitle(g.title)
           && String(e.time || '') === gcalTimeOf(g) && eventOccursOn(e, gcalDateOf(g));
       });
       if (dupManual) return;
       var id = opts.newId ? opts.newId(g, n) : 'g' + Date.now() + '-' + n;
       n++;
-      events.push(gcalToDashEvent(g, gcalAutoMembers(g.title), id));
+      var ne = gcalToDashEvent(g, gcalAutoMembers(g.title), id);
+      events.push(ne);
+      matched[ne.id] = true;
       added++;
     });
     events = events.filter(function (e) {
-      if (e.source !== 'gcal') return true;
-      if (calIds.length && calIds.indexOf(String(e.calendarId || '')) < 0) return true;
+      if (!isGcalEvent(e)) return true; // 직접 만든 수동 일정 보호
+      if (matched[e.id]) return true;
+      var calId = eventCalendarId(e);
+      // 선택되지 않은 캘린더에서 가져온 일정은 제거
+      if (calIds.length && calId && calIds.indexOf(calId) < 0) { removed++; return false; }
+      // 반복 옛 가져오기 일정: 구글 발생분으로 대체되거나, 구글에 없으면 제거
+      if (isRecurring(e)) {
+        if (occursInRange(e, from, to)) { removed++; return false; }
+        return true;
+      }
+      // 범위 밖 일정은 이번 동기화에서 판단하지 않음
       if (from && e.date < from) return true;
       if (to && e.date > to) return true;
-      if (seen[eventIdentityKey(e)]) return true;
+      // 범위 안에서 구글에 없는 gcal/옛 가져오기 일정 제거
       removed++;
       return false;
     });
     return { events: events, added: added, updated: updated, removed: removed,
              changed: added + updated + removed > 0 };
   }
-  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent, gcalAutoMembers: gcalAutoMembers, gcalIdentityKey: gcalIdentityKey, gcalSyncMerge: gcalSyncMerge, FAMILY_ALL: FAMILY_ALL };
+  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent, gcalAutoMembers: gcalAutoMembers, gcalIsExcluded: gcalIsExcluded, gcalIdentityKey: gcalIdentityKey, gcalSyncMerge: gcalSyncMerge, FAMILY_ALL: FAMILY_ALL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FamilyLogic = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -132,16 +132,21 @@ button.ghost.red{color:var(--red-d)}
 
 /* ---------- 하단 내비 ---------- */
 nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;
-  border-top:2px solid var(--line);display:flex;justify-content:center;align-items:center;gap:4px;
-  padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+  border-top:2px solid var(--line);display:flex;justify-content:center;align-items:stretch;gap:4px;
+  padding:4px calc(56px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) 8px}
 nav#tabs button{flex:1;max-width:170px;border:2px solid transparent;background:transparent;
-  border-radius:12px;padding:3px 4px 2px;font-size:12px;color:var(--muted);
-  display:flex;flex-direction:column;align-items:center;gap:0}
+  border-radius:12px;padding:3px 4px 2px;font-size:12px;line-height:1.15;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
 nav#tabs button .tab-icon{font-size:20px;line-height:1.05}
 nav#tabs button .tab-icon svg{width:23px;height:23px}
-nav#tabs button#tabsHideBtn{flex:0 0 auto;width:34px;height:34px;max-width:34px;padding:0;
-  border:2px solid var(--line);border-radius:50%;background:#fff;font-size:15px;color:var(--muted);
-  display:flex;align-items:center;justify-content:center}
+/* 숨김/보이기 토글은 오른쪽 아래 같은 자리에 고정 */
+nav#tabs button#tabsHideBtn{position:fixed;right:calc(10px + env(safe-area-inset-right));
+  bottom:calc(10px + env(safe-area-inset-bottom));z-index:31;flex:0 0 auto;
+  width:38px;height:38px;max-width:38px;padding:0;
+  border:2px solid var(--line);border-bottom-width:4px;border-radius:50%;background:#fff;
+  font-size:17px;line-height:1;color:var(--muted);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 8px rgba(0,0,0,.12)}
 #tabsShowBtn{position:fixed;right:calc(10px + env(safe-area-inset-right));
   bottom:calc(10px + env(safe-area-inset-bottom));z-index:31;width:38px;height:38px;padding:0;
   border:2px solid var(--line);border-bottom-width:4px;border-radius:50%;background:#fff;
@@ -433,7 +438,7 @@ button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:
   body[data-tab="today"] .contact-strip{flex:0 0 auto;margin-bottom:8px;padding:5px 12px}
   body[data-tab="today"] .parent-panel{padding:10px 16px;margin:0 0 8px}
   body[data-tab="today"] .parent-panel .panel-btns button{padding:9px 6px;font-size:15px}
-  body[data-tab="today"] nav#tabs{padding:4px calc(10px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+  body[data-tab="today"] nav#tabs{padding:4px calc(56px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
   body[data-tab="today"] .tab-icon{height:24px}
 }
 </style></head><body>
@@ -470,7 +475,7 @@ button.icon-btn{border:2px solid var(--line);border-bottom-width:4px;background:
 </div>
 <div id="modalRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
-<script src="logic.js?v=090"></script>
+<script src="logic.js?v=091"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -806,7 +811,7 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.9.0';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.9.1';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
@@ -1243,15 +1248,16 @@ function gcalHtml(){
     if(!gcal.events.length)h+='<p class="empty">그 기간에 일정이 없어요.</p>';
     else{
       var dupCount=gcal.events.filter(function(g){return L.gcalIsDuplicate(state.events,g)}).length;
-      h+='<p class="kid-meta">일정 '+gcal.events.length+'개'+(dupCount?' · 이미 있는 '+dupCount+'개는 제외돼요':'')+'</p>'
+      var exclCount=gcal.events.filter(function(g){return L.gcalIsExcluded(g.title)}).length;
+      h+='<p class="kid-meta">일정 '+gcal.events.length+'개'+(dupCount?' · 이미 있는 '+dupCount+'개는 제외돼요':'')+(exclCount?' · 가족 아닌 생일 '+exclCount+'개는 제외돼요':'')+'</p>'
         +'<div class="gcal-list">'+gcal.events.map(function(g,i){
-          var dup=L.gcalIsDuplicate(state.events,g);
+          var dup=L.gcalIsDuplicate(state.events,g)||L.gcalIsExcluded(g.title);
           return '<label class="gcal-row'+(dup?' dup':'')+'"><input type="checkbox" data-gcal-ev="'+i+'"'
             +(dup?' disabled':(gcal.checked[i]?' checked':''))+'>'
             +'<span>'+esc(L.gcalDateOf(g))+' '+esc(L.gcalTimeOf(g)||'종일')+' '+esc(g.title)
-            +' '+gcalWhoHtml(g)
+            +(L.gcalIsExcluded(g.title)?'':' '+gcalWhoHtml(g))
             +' <span class="gcal-meta">'+esc(g.calendarName||'')+(g.location?' · 📍'+esc(g.location):'')+'</span>'
-            +(dup?' <span class="badge">이미 있음</span>':'')+'</span></label>';
+            +(L.gcalIsExcluded(g.title)?' <span class="badge">가족 아님 · 제외</span>':dup?' <span class="badge">이미 있음</span>':'')+'</span></label>';
         }).join('')+'</div>';
       h+='<p class="kid-meta">참여자는 제목으로 자동 지정돼요. 다르면 가져온 뒤 일정 수정에서 바꾸면 자동 동기화가 덮어쓰지 않아요.</p>'
         +'<div class="scope-row"><button class="act" id="gcalImport">가져오기 ✅</button></div>';
@@ -1312,7 +1318,7 @@ function bindGcal(){
       }
       all.sort(function(a,b){return String(a.start).localeCompare(String(b.start))});
       gcal.events=all;gcal.checked={};
-      all.forEach(function(g,i){if(!L.gcalIsDuplicate(state.events,g))gcal.checked[i]=true});
+      all.forEach(function(g,i){if(!L.gcalIsDuplicate(state.events,g)&&!L.gcalIsExcluded(g.title))gcal.checked[i]=true});
     }catch(e){gcalFail({message:e.message})}
     gcal.busy=false;render();
   };
@@ -1320,7 +1326,7 @@ function bindGcal(){
     if(cb.checked)gcal.checked[cb.dataset.gcalEv]=true;else delete gcal.checked[cb.dataset.gcalEv];
   }});
   if($('gcalImport'))$('gcalImport').onclick=function(){
-    var picked=(gcal.events||[]).filter(function(g,i){return gcal.checked[i]&&!L.gcalIsDuplicate(state.events,g)});
+    var picked=(gcal.events||[]).filter(function(g,i){return gcal.checked[i]&&!L.gcalIsDuplicate(state.events,g)&&!L.gcalIsExcluded(g.title)});
     if(!picked.length){sndError();toastMsg('가져올 일정을 골라 주세요','normal');return}
     picked.forEach(function(g,i){
       state.events.push(L.gcalToDashEvent(g,L.gcalAutoMembers(g.title),'g'+Date.now()+'-'+i));
