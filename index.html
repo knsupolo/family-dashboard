@@ -590,6 +590,90 @@ details.fold>summary{cursor:pointer;font-size:17px;font-weight:900;color:var(--m
 details.fold>summary::-webkit-details-marker{display:none}
 .kid-add .row{margin-top:8px}
 #settingsBox .parent-panel{margin:0 0 6px;box-shadow:none}
+
+/* ---------- v0.10.3 ---------- */
+/* 일정 등록 폼: 날짜/시간 입력칸이 팝업 너비를 넘지 않게 (Safari date/time 최소 너비 대응) */
+.form-grid{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:100%}
+.form-grid label{min-width:0;max-width:100%}
+.form-grid input,.form-grid select{min-width:0;max-width:100%;width:100%}
+.form-grid input[type="date"],.form-grid input[type="time"]{-webkit-appearance:none;appearance:none;text-align:left}
+.row>*{min-width:0}
+.row input,.row select{min-width:0;max-width:100%}
+.modal{box-sizing:border-box}
+/* PIN/가족 코드 키패드 눌림 동작 (v0.3.2 깜빡임 방지와 병행: 버튼 자체만 눌림) */
+.modal-back.pin-mode button:active{transform:translateY(3px) scale(.98);border-bottom-width:2px!important}
+.modal-back.pin-mode .pin-pad button:active,.pin-pad button.pressed{
+  transform:translateY(3px) scale(.98);border-bottom-width:2px!important;background:#ddf4ff}
+.pin-pad button.ok.pressed{background:var(--green-d)}
+#gate input{transition:transform .08s ease,border-color .12s ease}
+#gate input.typing{transform:scale(.985);border-color:var(--blue)}
+/* 오늘 탭 내일 준비물 등록 (부모모드) */
+.supply-add{margin-top:12px;border-top:2px dashed #bfe3ff;padding-top:12px}
+.supply-add .row{margin-top:8px}
+.supply-add input{background:#fff}
+/* 일정 탭 등록 버튼 */
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cal-head h2{margin:0}
+/* 상단 타이머 버튼 */
+button.timer-top-btn{font-size:16px;font-weight:900;padding:9px 14px;white-space:nowrap}
+button.timer-top-btn.running{background:#d7ffb8;border-color:var(--green);color:var(--green-d)}
+button.timer-top-btn.finished{background:#ffe1e1;border-color:var(--red);color:var(--red-d)}
+/* 전체화면 타이머 */
+body.timer-open{overflow:hidden}
+#timerBack{position:fixed;inset:0;z-index:120;background:linear-gradient(160deg,#fffdf5 0%,#eaf7ff 55%,#e9ffe0 100%);
+  display:flex;flex-direction:column;gap:10px;overflow-y:auto;overscroll-behavior:contain;
+  padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right))
+          calc(16px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
+#timerBack.finished{background:linear-gradient(160deg,#fff1f1,#ffe1e1);animation:timerAlarmBg .55s ease-in-out infinite alternate}
+@keyframes timerAlarmBg{from{box-shadow:inset 0 0 0 0 rgba(255,75,75,0)}to{box-shadow:inset 0 0 0 14px rgba(255,75,75,.55)}}
+.timer-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.timer-head h2{font-size:clamp(24px,4vw,38px);color:#1f2937}
+.timer-presets{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.timer-preset{border:3px solid var(--line);border-bottom-width:6px;background:#fff;border-radius:20px;
+  padding:12px 4px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:92px;justify-content:center}
+.timer-preset .tp-icon{font-size:34px;line-height:1.1}
+.timer-preset .tp-name{font-size:20px;font-weight:900}
+.timer-preset .tp-time{font-size:15px;font-weight:800;color:var(--muted)}
+.timer-preset.on{background:#d7ffb8;border-color:var(--green);color:var(--green-d)}
+.timer-preset.on .tp-time{color:var(--green-d)}
+.timer-clock-wrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.timer-status{font-size:clamp(20px,3.4vw,34px);font-weight:900;color:var(--blue-d);min-height:1.3em}
+.timer-clock{font-size:min(30vw,42vh,360px);line-height:1;font-weight:900;letter-spacing:-.04em;color:#1f2937;
+  font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.timer-clock.urgent{color:var(--red-d)}
+#timerBack.finished .timer-clock{color:var(--red-d)}
+.timer-progress{width:min(920px,100%);height:22px;background:#fff;border:2px solid var(--line);border-radius:999px;overflow:hidden;margin-top:14px}
+.timer-progress>i{display:block;height:100%;background:var(--green);border-radius:999px;transition:width .2s linear}
+.timer-adjust,.timer-controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.timer-adjust button{border:2px solid var(--line);border-bottom-width:5px;background:#fff;border-radius:16px;
+  padding:13px 20px;font-size:19px;color:var(--ink);min-width:104px}
+.timer-controls button{border:0;border-bottom:6px solid rgba(0,0,0,.25);border-radius:20px;
+  padding:18px 34px;font-size:clamp(20px,3vw,28px);color:#fff;min-width:min(240px,42vw)}
+.timer-controls .t-start{background:var(--green)}
+.timer-controls .t-pause{background:var(--orange)}
+.timer-controls .t-reset{background:#afafaf}
+.timer-controls .t-stop{background:var(--red)}
+.timer-hint{text-align:center;color:var(--muted);font-size:15px;font-weight:700}
+@media (max-width:640px){.form-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:767px){
+  button.timer-top-btn{font-size:14px;padding:7px 10px}
+  .timer-presets{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .timer-preset{min-height:76px;padding:8px 2px;border-radius:16px}
+  .timer-preset .tp-icon{font-size:26px}.timer-preset .tp-name{font-size:17px}.timer-preset .tp-time{font-size:13px}
+  .timer-clock{font-size:min(34vw,34vh,220px)}
+  .timer-adjust button{min-width:0;flex:1;padding:11px 4px;font-size:16px}
+  .timer-controls button{padding:15px 18px;min-width:0;flex:1}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .timer-presets{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .timer-preset{min-height:64px;padding:6px 2px}
+  .timer-preset .tp-icon{font-size:22px}.timer-preset .tp-name{font-size:16px}.timer-preset .tp-time{font-size:12px}
+  .timer-clock{font-size:min(24vw,36vh,200px)}
+  .timer-head h2{font-size:22px}
+  .timer-controls button{padding:12px 22px;font-size:20px}
+  .timer-adjust button{padding:9px 14px;font-size:16px}
+  .timer-hint{display:none}
+}
 </style></head><body>
 <div id="gate" hidden>
   <div class="gate-card">
@@ -610,6 +694,7 @@ details.fold>summary::-webkit-details-marker{display:none}
     <span class="pill fire" id="streakPill" title="오늘 퀘스트 완료">🔥 0/0</span>
     <span class="pill dollar" id="dollarPill" title="아이들 달러 합계">💵 $0</span>
     <span id="saveState"></span><span id="syncState" title="구글캘린더 자동 동기화"></span>
+    <button class="sound timer-top-btn" id="timerBtn" title="타이머 열기" aria-label="타이머 열기">⏱️ 타이머</button>
     <button class="sound" id="soundBtn" title="소리 켜기/끄기" aria-label="소리 켜기 끄기">🔊</button>
     <button class="sound" id="settingsBtn" title="연동·연락처 설정" aria-label="연동·연락처 설정" aria-expanded="false" hidden>⚙️</button>
     <button class="parent" id="parentBtn">부모 모드</button>
@@ -622,8 +707,9 @@ details.fold>summary::-webkit-details-marker{display:none}
 <button id="tabsShowBtn" title="메뉴 보이기" aria-label="하단 메뉴 보이기">⌃</button>
 </div>
 <div id="modalRoot"></div>
+<div id="timerRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
-<script src="logic.js?v=102"></script>
+<script src="logic.js?v=103"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -749,16 +835,16 @@ function tabIconSvg(name){
 /* ===== v0.3 사운드 (WebAudio 합성, 음원 파일 없음) ===== */
 var soundOn=localStorage.getItem('fd_sound')!=='off';
 var audioCtx=null;
-function ensureAudio(){
-  if(!soundOn)return null;
+function ensureAudio(force){
+  if(!soundOn&&!force)return null;
   try{
     if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
     if(audioCtx.state==='suspended')audioCtx.resume();
     return audioCtx;
   }catch(e){return null}
 }
-function tone(freq,start,dur,type,vol){
-  var ctx=ensureAudio();if(!ctx)return;
+function tone(freq,start,dur,type,vol,force){
+  var ctx=ensureAudio(force);if(!ctx)return;
   var o=ctx.createOscillator(),g=ctx.createGain();
   o.type=type||'sine';o.frequency.value=freq;
   var t=ctx.currentTime+start;
@@ -887,6 +973,12 @@ async function boot(){
   if(familyCode)$('familyCode').value=familyCode;
   $('gateBtn').onclick=enter;
   $('familyCode').onkeydown=function(e){if(e.key==='Enter')enter()};
+  $('familyCode').addEventListener('input',function(){
+    sndClick();
+    var inp=$('familyCode');inp.classList.add('typing');
+    clearTimeout(inp._typingT);inp._typingT=setTimeout(function(){inp.classList.remove('typing')},130);
+  });
+  $('timerBtn').onclick=function(){sndClick();openTimer()};
 }
 async function enter(){
   familyCode=$('familyCode').value.trim();
@@ -997,14 +1089,14 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.2';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.3';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
   var sb=$('settingsBtn');sb.hidden=!parent;sb.classList.toggle('on',settingsOpen);
   sb.setAttribute('aria-expanded',settingsOpen?'true':'false');
   sb.title=settingsOpen?'설정 닫기':'연동·연락처 설정';
-  renderSettingsModal();
+  renderSettingsModal();updateTimerButton();
   var banner=$('parentBanner');
   if(parent){banner.className='on';banner.innerHTML=avatarOf(parent,'happy',34)
     +'<span>🎛️ '+esc(member(parent).name)+' 부모모드 켜짐 · 별도 앱이 아니라 이 앱에서 일정·할일·메시지를 컨트롤해요</span>'
@@ -1291,38 +1383,6 @@ function confirmDeleteEvent(eventId,occDate){
     save();closeModal();render();toastMsg('일정을 지웠어요','happy');
   };
 }
-function openSupplyForm(){
-  if(!parent)return;
-  openModal('<h2>🎒 준비물 등록</h2><div class="form-grid">'
-    +'<label>대상<select id="supMember">'+memberOptions('kid1')+'</select></label>'
-    +'<label>날짜<input id="supDate" type="date" value="'+todayStr(1)+'"></label>'
-    +'<label class="full">준비물<input id="supTitle" placeholder="예: 색종이, 실내화"></label></div>'
-    +'<p class="pin-msg" id="supMsg"></p>'
-    +'<div class="scope-row"><button class="act" id="supSave">저장 ✅</button></div>');
-  $('supSave').onclick=function(){
-    var t=$('supTitle').value.trim();
-    if(!t||!$('supDate').value){sndError();$('supMsg').textContent='준비물과 날짜를 입력해 주세요.';return}
-    state.supplies.push({id:'s'+Date.now(),memberId:$('supMember').value,date:$('supDate').value,title:t});
-    save();closeModal();render();celebrate('🎒 준비물 등록했어요!');
-  };
-}
-function openQuestForm(){
-  if(!parent)return;
-  openModal('<h2>⭐ 퀘스트(할일) 추가</h2><div class="form-grid">'
-    +'<label>아이<select id="qMember">'+kids().map(function(k){
-        return '<option value="'+k.id+'">'+esc(k.name)+'</option>'}).join('')+'</select></label>'
-    +'<label>할일<input id="qTitle" placeholder="예: 책 20분 읽기"></label></div>'
-    +'<p class="pin-msg" id="qMsg"></p>'
-    +'<div class="scope-row"><button class="act" id="qSave">저장 ✅</button></div>');
-  $('qSave').onclick=function(){
-    var t=$('qTitle').value.trim();
-    if(!t){sndError();$('qMsg').textContent='할일을 입력해 주세요.';return}
-    var kid=$('qMember').value;
-    state.quests[kid]=state.quests[kid]||[];
-    state.quests[kid].push({id:'q'+Date.now(),title:t,doneDates:{},grades:{}});
-    save();closeModal();render();celebrate('⭐ 퀘스트 추가했어요!');
-  };
-}
 function questSummaryHtml(){
   return '<h3 style="margin-top:16px">✅ 오늘 할일 체크 현황</h3>'+kids().map(function(k){
     var qs=state.quests[k.id]||[],st=questStats(k.id);
@@ -1524,26 +1584,15 @@ function bindGcal(){
   };
 }
 function parentPanelHtml(){
+  /* v0.10.3: 일정 등록은 일정 탭, 준비물 등록은 오늘 탭 묻기, 할일 추가는 체크 탭,
+     메시지 답장은 메시지 탭, 아이 사진은 설정 하단에 있어 중복 버튼을 뺐다.
+     여기에는 PIN 변경과 다른 곳에 없는 오늘 할일 체크 현황만 남긴다. */
   var unread=state.requests.filter(function(r){return !r.read&&r.status!=='승인'&&r.status!=='거절'}).length;
-  var head='<div class="panel-head"><h2>🎛️ 부모 컨트롤'+(unread?' <span class="unread-dot">'+unread+'</span>':'')+'</h2>'
-    +'<span class="kid-meta">연동·연락처는 위 ⚙️</span>'
-    +'<button class="icon-btn" id="panelToggleBtn" aria-expanded="'+(!panelCollapsed)+'">'
-    +(panelCollapsed?'펼치기 ⌃':'접기 ⌄')+'</button></div>';
-  if(panelCollapsed)return '<div class="card parent-panel collapsed">'+head+'</div>';
-  return '<div class="card parent-panel">'+head
+  return '<div class="card parent-panel">'
+    +'<div class="panel-head"><h2>🎛️ 부모 컨트롤'+(unread?' <span class="unread-dot">'+unread+'</span>':'')+'</h2></div>'
     +'<p class="kid-meta">'+avatarOf(parent,'happy',34)+' <b>'+esc(member(parent).name)+' 부모모드</b> · '
-    +'부모 폰용 앱이 따로 있는 게 아니에요. 같은 링크를 부모 폰·패드·컴퓨터에서 열고 PIN으로 부모모드를 켜면 여기서 다 컨트롤해요.</p>'
-    +'<div class="panel-btns">'
-    +'<button id="panelEvent">📌 일정 등록</button>'
-    +'<button id="panelSupply">🎒 준비물 등록</button>'
-    +'<button id="panelQuest">⭐ 할일 추가</button>'
-    +'<button id="panelMsg">💌 메시지 답장'+(unread?' ('+unread+')':'')+'</button>'
-    +'<button id="panelPhoto">📷 아이 사진 등록</button>'
-    +'<button id="panelPin">🔐 내 PIN 변경</button>'
-    +'</div>'
-    +'<h3>⚡ 한 줄 빠른 등록</h3>'
-    +'<div class="row"><input id="quick" placeholder="예: 토요일 2시 둘째 축구 / 내일 하은 준비물 색종이"><button class="act blue" id="quickBtn">해석</button></div>'
-    +'<div id="quickCard"></div>'
+    +'일정·준비물·할일·메시지는 각 탭에서 바로 등록·답장해요.</p>'
+    +'<div class="panel-btns"><button id="panelPin">🔐 내 PIN 변경</button></div>'
     +questSummaryHtml()
     +'</div>';
 }
@@ -1552,7 +1601,7 @@ function renderSettingsModal(){
   var root=$('settingsModalRoot');if(!root)return;
   if(!parent||!settingsOpen){root.innerHTML='';document.body.classList.remove('settings-open');return}
   var old=$('settingsBox'),scrollTop=old?old.scrollTop:0,saved={};
-  ['vacCodeInput','contact-dad','contact-mom','quick'].forEach(function(id){
+  ['vacCodeInput','contact-dad','contact-mom'].forEach(function(id){
     var el=$(id);if(el&&el.value)saved[id]=el.value;
   });
   root.innerHTML='<div id="settingsModalBack"><div role="dialog" aria-modal="true" aria-label="연동·연락처 설정" style="display:contents">'
@@ -1679,32 +1728,7 @@ function handlePhotoFile(kidId,file){
   reader.readAsDataURL(file);
 }
 function bindParentPanel(){
-  if(!parent)return;
-  if($('panelToggleBtn'))$('panelToggleBtn').onclick=function(){
-    panelCollapsed=!panelCollapsed;
-    localStorage.setItem('fd_panel_collapsed',panelCollapsed?'1':'0');
-    sndClick();render();
-  };
-  if(!$('panelEvent'))return;
-  function fromSettings(fn){return function(){settingsOpen=false;render();fn()}}
-  $('panelEvent').onclick=fromSettings(function(){openEventForm(null,null,todayStr(0))});
-  $('panelSupply').onclick=fromSettings(openSupplyForm);
-  $('panelQuest').onclick=fromSettings(openQuestForm);
-  $('panelMsg').onclick=function(){settingsOpen=false;tab='msg';render();window.scrollTo(0,0)};
-  $('panelPhoto').onclick=function(){var b=$('settingsBox');if(b)b.scrollTop=b.scrollHeight;sndClick()};
-  if($('quickBtn'))$('quickBtn').onclick=function(){
-    var p=L.parseQuickInput($('quick').value);
-    if(!p)return;
-    var label=p.type==='shopping'?'장보기: '+p.title:p.type==='supply'?'🎒 준비물: '+member(p.memberId).name+' '+p.date+' '+p.title:'📌 일정: '+member(p.memberId).name+' '+p.date+' '+(p.time||'')+' '+p.title;
-    $('quickCard').innerHTML='<div class="answer show">'+esc(label)+'</div><p style="margin:12px 0 0"><button class="act" id="quickOk">확인하고 저장 ✅</button></p>';
-    $('quickOk').onclick=function(){
-      var id='x'+Date.now();
-      if(p.type==='shopping')state.shopping.push({id:id,title:p.title,done:false});
-      else if(p.type==='supply')state.supplies.push({id:id,memberId:p.memberId,date:p.date,title:p.title});
-      else state.events.push({id:id,memberId:p.memberId,memberIds:p.memberId?[p.memberId]:[],date:p.date,time:p.time,title:p.title,supply:'',repeat:'none',repeatDays:[],repeatUntil:'',exceptions:[]});
-      settingsOpen=false;save();render();
-    };
-  };
+  if(!parent||!$('panelPin'))return;
   $('panelPin').onclick=function(){
     var who=parent;
     state.settings.parentPinHash[who]='';save();parent=null;settingsOpen=false;render();
@@ -1803,6 +1827,34 @@ function vToday(){
     }).join('')+'</div></div>';
   $('view').innerHTML=html;
   bindContactCard();
+  function tomorrowAskHtml(k){
+    var ev=L.occurrencesOn(state.events,todayStr(1)).filter(function(e){return L.eventHasMember(e,k.id)});
+    var sup=state.supplies.filter(function(x){return x.memberId===k.id&&x.date===todayStr(1)});
+    var html='🌅 내일: '+(ev.length?ev.map(function(e){return esc((e.time||'')+' '+e.title)}).join(', '):'일정 없음')
+      +' / 🎒 준비물: '+(sup.length?sup.map(function(x){return esc(x.title)}).join(', '):'없음');
+    if(parent)html+='<div class="supply-add"><b>🎒 '+esc(k.name)+' 내일 준비물 등록</b>'
+      +'<div class="row"><input id="sup-add-'+k.id+'" placeholder="예: 색종이, 실내화" autocomplete="off">'
+      +'<button class="act" data-supply-add="'+k.id+'">등록</button></div></div>';
+    return html;
+  }
+  function bindTomorrowSupply(k,ans){
+    if(!parent)return;
+    var inp=$('sup-add-'+k.id),btn=ans.querySelector('[data-supply-add]');
+    if(!inp||!btn)return;
+    [inp,btn].forEach(function(el){
+      el.addEventListener('click',function(e){e.stopPropagation()});
+      el.addEventListener('pointerdown',function(e){e.stopPropagation()});
+    });
+    function addSupply(){
+      var t=inp.value.trim();
+      if(!t){sndError();inp.focus();return}
+      state.supplies.push({id:'s'+Date.now(),memberId:k.id,date:todayStr(1),title:t});
+      save();celebrate('🎒 '+k.name+' 내일 준비물 등록했어요!');
+      ans.innerHTML=tomorrowAskHtml(k);bindTomorrowSupply(k,ans);
+    }
+    btn.onclick=function(e){e.stopPropagation();addSupply()};
+    inp.onkeydown=function(e){e.stopPropagation();if(e.key==='Enter')addSupply()};
+  }
   kids().forEach(function(k){
     document.querySelector('[data-ask="'+k.id+'"]').onclick=function(){
       var btn=this,ans=$('ans-'+k.id),open=ans.classList.contains('show');
@@ -1810,9 +1862,8 @@ function vToday(){
         ans.classList.remove('show');btn.setAttribute('aria-expanded','false');
         btn.textContent='🔮 내일 수업·준비물 묻기 ⌄';sndClick();return;
       }
-      var ev=L.occurrencesOn(state.events,todayStr(1)).filter(function(e){return L.eventHasMember(e,k.id)});
-      var sup=state.supplies.filter(function(x){return x.memberId===k.id&&x.date===todayStr(1)});
-      ans.textContent='🌅 내일: '+(ev.length?ev.map(function(e){return (e.time||'')+' '+e.title}).join(', '):'일정 없음')+' / 🎒 준비물: '+(sup.length?sup.map(function(x){return x.title}).join(', '):'없음');
+      ans.innerHTML=tomorrowAskHtml(k);
+      bindTomorrowSupply(k,ans);
       ans.classList.add('show'); /* 열리면서 아래 항목이 밀리고 페이지 스크롤로 확인 */
       btn.setAttribute('aria-expanded','true');btn.textContent='🔮 내일 수업·준비물 접기 ⌃';sndClick();
     };
@@ -1937,6 +1988,7 @@ function vSchedule(){
   $('calPrev').onclick=function(){shiftCal(-1)};
   $('calNext').onclick=function(){shiftCal(1)};
   $('calToday').onclick=function(){calCursor=new Date();render()};
+  if(parent&&$('calAddBtn'))$('calAddBtn').onclick=function(){openEventForm(null,null,todayStr(0))};
 }
 function checkRowHtml(k,it){
   var wait=it.needParent&&it.done&&!it.parentOk;
@@ -2057,7 +2109,8 @@ function calToggleHtml(){
     +'<button data-calmode="week" class="'+(calMode==='week'?'on':'')+'">🗓️ 주 보기</button></div>';
 }
 function vCalendar(){
-  var html='<div class="card cal-card"><h2>🗓️ 달력</h2>'+calToggleHtml();
+  var html='<div class="card cal-card"><div class="cal-head"><h2>🗓️ 달력</h2>'
+    +(parent?'<button class="act" id="calAddBtn">📌 일정 등록</button>':'')+'</div>'+calToggleHtml();
   if(calMode==='month'){
     var y=calCursor.getFullYear(),mo=calCursor.getMonth();
     var first=new Date(y,mo,1),start=new Date(y,mo,1-first.getDay());
@@ -2165,6 +2218,240 @@ function vMsg(){
     r.reply=$('reply-'+r.id).value.trim();r.read=true;save();render();celebrate('💬 답장 보냈어요!');
   }});
 }
+/* ===== v0.10.3 공용 타이머 (전체화면 팝업) =====
+   프리셋·알림 지점·카운트다운 볼륨은 logic.js(TIMER_PRESETS 등) 기준.
+   소리는 WebAudio 합성(참고 코드 방식), 종료 사이렌은 끌 때까지 울린다.
+   닫아도 타이머는 계속 가고, 끝나면 팝업이 다시 열리며 사이렌이 울린다. */
+var timerState={presetId:'study',total:1800,remaining:1800,running:false,paused:false,
+  finished:false,endAt:0,interval:null,lastWhole:1800,alerted:{},statusMsg:'',
+  wakeLock:null,siren:null,open:false};
+function timerPreset(){
+  return L.TIMER_PRESETS.filter(function(p){return p.id===timerState.presetId})[0]||L.TIMER_PRESETS[0];
+}
+function updateTimerButton(){
+  var b=$('timerBtn');if(!b)return;
+  b.classList.toggle('running',timerState.running||timerState.paused);
+  b.classList.toggle('finished',timerState.finished);
+  b.textContent=timerState.finished?'⏱️ 00:00'
+    :(timerState.running||timerState.paused)?'⏱️ '+L.formatTimer(timerState.remaining)
+    :'⏱️ 타이머';
+}
+function openTimer(){
+  timerState.open=true;
+  document.body.classList.add('timer-open');
+  $('timerRoot').innerHTML='<div id="timerBack" role="dialog" aria-modal="true" aria-label="타이머">'
+    +'<div class="timer-head"><h2>⏱️ 타이머</h2>'
+    +'<button class="icon-btn" id="timerCloseTop">닫기 ✕</button></div>'
+    +'<div class="timer-presets">'+L.TIMER_PRESETS.map(function(p){
+        return '<button class="timer-preset" data-timer-preset="'+p.id+'">'
+          +'<span class="tp-icon">'+p.icon+'</span><span class="tp-name">'+esc(p.label)+'</span>'
+          +'<span class="tp-time">'+esc(L.formatTimerLabel(p.seconds))+'</span></button>';
+      }).join('')+'</div>'
+    +'<div class="timer-clock-wrap"><div class="timer-status" id="timerStatus" aria-live="polite"></div>'
+    +'<div class="timer-clock" id="timerClock">30:00</div>'
+    +'<div class="timer-progress"><i id="timerBar"></i></div></div>'
+    +'<div class="timer-adjust">'
+    +'<button data-timer-adjust="-5">−5분</button><button data-timer-adjust="-1">−1분</button>'
+    +'<button data-timer-adjust="1">+1분</button><button data-timer-adjust="5">+5분</button></div>'
+    +'<div class="timer-controls"><button class="t-start" id="timerStart">▶ 시작</button>'
+    +'<button class="t-reset" id="timerReset">↺ 리셋</button>'
+    +'<button class="t-reset" id="timerClose">닫기</button></div>'
+    +'<p class="timer-hint">종료 10분·5분·1분 전에 알려주고, 마지막 10초는 소리가 점점 커져요. '
+    +'닫아도 타이머는 계속 가고, 끝나면 사이렌이 울려요.</p></div>';
+  document.querySelectorAll('[data-timer-preset]').forEach(function(b){
+    b.onclick=function(){setTimerPreset(b.dataset.timerPreset)};
+  });
+  document.querySelectorAll('[data-timer-adjust]').forEach(function(b){
+    b.onclick=function(){adjustTimer(+b.dataset.timerAdjust)};
+  });
+  $('timerStart').onclick=timerStartPause;
+  $('timerReset').onclick=resetTimer;
+  $('timerClose').onclick=closeTimer;
+  $('timerCloseTop').onclick=closeTimer;
+  updateTimerUI();
+}
+function closeTimer(){
+  if(timerState.finished)stopTimerSiren(true); /* 사이렌은 닫기로도 끌 수 있다 */
+  timerState.open=false;
+  document.body.classList.remove('timer-open');
+  $('timerRoot').innerHTML='';
+  updateTimerButton();
+}
+function setTimerPreset(id){
+  var p=L.TIMER_PRESETS.filter(function(x){return x.id===id})[0];
+  if(!p)return;
+  stopTimerSiren(false);
+  clearInterval(timerState.interval);timerState.interval=null;
+  releaseTimerWakeLock();
+  timerState.presetId=id;timerState.total=p.seconds;timerState.remaining=p.seconds;
+  timerState.running=false;timerState.paused=false;timerState.finished=false;
+  timerState.alerted={};timerState.lastWhole=p.seconds;timerState.statusMsg='';
+  updateTimerUI();
+}
+function adjustTimer(deltaMin){
+  if(timerState.finished)return;
+  var delta=deltaMin*60;
+  var next=L.clampTimerSeconds(timerState.remaining+delta);
+  var applied=next-timerState.remaining;
+  timerState.remaining=next;
+  if(timerState.running||timerState.paused)
+    timerState.total=Math.max(next,timerState.total+applied);
+  else timerState.total=next;
+  if(timerState.running)timerState.endAt=Date.now()+next*1000;
+  timerState.lastWhole=Math.ceil(next);
+  L.TIMER_ALERTS.forEach(function(at){
+    if(next>at)delete timerState.alerted[at]; else timerState.alerted[at]=true;
+  });
+  timerState.statusMsg='';
+  updateTimerUI();
+}
+function timerStartPause(){
+  if(timerState.finished){ /* 사이렌 끄기 -> 처음 시간으로 */
+    stopTimerSiren(false);
+    timerState.finished=false;timerState.remaining=timerState.total;
+    timerState.alerted={};timerState.lastWhole=Math.ceil(timerState.total);timerState.statusMsg='';
+    releaseTimerWakeLock();updateTimerUI();return;
+  }
+  if(timerState.running){ /* 일시정지 */
+    timerState.remaining=Math.max(0,(timerState.endAt-Date.now())/1000);
+    clearInterval(timerState.interval);timerState.interval=null;
+    timerState.running=false;timerState.paused=true;timerState.statusMsg='';
+    releaseTimerWakeLock();updateTimerUI();return;
+  }
+  ensureAudio(true);
+  if(timerState.remaining<=0)timerState.remaining=timerState.total;
+  timerState.endAt=Date.now()+timerState.remaining*1000;
+  timerState.lastWhole=Math.ceil(timerState.remaining);
+  timerState.running=true;timerState.paused=false;timerState.statusMsg='';
+  clearInterval(timerState.interval);
+  timerState.interval=setInterval(timerTick,100);
+  requestTimerWakeLock();
+  updateTimerUI();
+}
+function resetTimer(){
+  stopTimerSiren(false);
+  clearInterval(timerState.interval);timerState.interval=null;
+  releaseTimerWakeLock();
+  timerState.running=false;timerState.paused=false;timerState.finished=false;
+  timerState.remaining=timerState.total;timerState.alerted={};
+  timerState.lastWhole=Math.ceil(timerState.total);timerState.statusMsg='';
+  updateTimerUI();
+}
+function timerTick(){
+  if(!timerState.running)return;
+  timerState.remaining=Math.max(0,(timerState.endAt-Date.now())/1000);
+  var whole=Math.ceil(timerState.remaining);
+  L.timerAlertsDue(timerState.total,timerState.lastWhole,whole).forEach(function(at){
+    if(timerState.alerted[at])return;
+    timerState.alerted[at]=true;
+    var msg='🔔 '+L.formatTimerLabel(at)+' 남았어요!';
+    timerState.statusMsg=msg;
+    setTimeout(function(){
+      if(timerState.statusMsg===msg){timerState.statusMsg='';updateTimerUI()}
+    },6000);
+    timerAlertChime(at);
+  });
+  if(whole!==timerState.lastWhole&&whole>=1&&whole<=10)
+    tone(740+(10-whole)*45,0,0.16,'sine',L.timerTickVolume(whole),true);
+  timerState.lastWhole=whole;
+  if(timerState.remaining<=0){finishTimer();return}
+  updateTimerUI();
+}
+function finishTimer(){
+  clearInterval(timerState.interval);timerState.interval=null;
+  timerState.running=false;timerState.paused=false;timerState.finished=true;
+  timerState.remaining=0;timerState.lastWhole=0;
+  timerState.statusMsg='🚨 시간 끝! 사이렌 끄기를 눌러줘!';
+  if(!timerState.open)openTimer();
+  requestTimerWakeLock();
+  updateTimerUI();
+  startTimerSiren();
+  try{if(navigator.vibrate)navigator.vibrate([300,120,300,120,600])}catch(e){}
+}
+function timerAlertChime(at){
+  var notes=at>=600?[880,1175]:at>=300?[880,1175,880]:[1047,1319,1047,1568];
+  notes.forEach(function(f,i){tone(f,i*0.16,0.24,'sine',0.22,true)});
+}
+function startTimerSiren(){
+  stopTimerSiren(false);
+  var ctx=ensureAudio(true);if(!ctx)return;
+  try{
+    var osc=ctx.createOscillator(),lfo=ctx.createOscillator(),
+        lfoGain=ctx.createGain(),gain=ctx.createGain();
+    osc.type='sine';osc.frequency.value=880;
+    lfo.type='sine';lfo.frequency.value=0.7;lfoGain.gain.value=300;
+    lfo.connect(lfoGain);lfoGain.connect(osc.frequency);
+    gain.gain.setValueAtTime(0.0001,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.24,ctx.currentTime+0.08);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.start();lfo.start();
+    timerState.siren={osc:osc,lfo:lfo,gain:gain};
+  }catch(e){}
+}
+function stopTimerSiren(markDone){
+  var s=timerState.siren;timerState.siren=null;
+  if(s){
+    try{
+      var ctx=audioCtx,now=ctx?ctx.currentTime:0;
+      s.gain.gain.cancelScheduledValues(now);
+      s.gain.gain.setValueAtTime(Math.max(s.gain.gain.value,0.0001),now);
+      s.gain.gain.exponentialRampToValueAtTime(0.0001,now+0.08);
+      s.osc.stop(now+0.12);s.lfo.stop(now+0.12);
+    }catch(e){}
+  }
+  if(markDone&&timerState.finished){
+    timerState.finished=false;timerState.remaining=timerState.total;
+    timerState.alerted={};timerState.lastWhole=Math.ceil(timerState.total);timerState.statusMsg='';
+    releaseTimerWakeLock();
+  }
+}
+function requestTimerWakeLock(){
+  try{
+    if(!navigator.wakeLock||timerState.wakeLock)return;
+    navigator.wakeLock.request('screen').then(function(lock){
+      timerState.wakeLock=lock;
+      lock.addEventListener('release',function(){timerState.wakeLock=null});
+      if(!timerState.running&&!timerState.finished)releaseTimerWakeLock();
+    }).catch(function(){});
+  }catch(e){}
+}
+function releaseTimerWakeLock(){
+  var lock=timerState.wakeLock;timerState.wakeLock=null;
+  try{if(lock)lock.release()}catch(e){}
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'&&(timerState.running||timerState.finished))
+    requestTimerWakeLock();
+});
+document.addEventListener('keydown',function(e){
+  if(timerState.open&&e.key==='Escape')closeTimer();
+});
+function updateTimerUI(){
+  updateTimerButton();
+  if(!timerState.open)return;
+  var back=$('timerBack');if(!back)return;
+  var p=timerPreset();
+  back.classList.toggle('finished',timerState.finished);
+  document.querySelectorAll('[data-timer-preset]').forEach(function(b){
+    b.classList.toggle('on',b.dataset.timerPreset===timerState.presetId);
+  });
+  var clock=$('timerClock');
+  clock.textContent=L.formatTimer(timerState.remaining);
+  clock.classList.toggle('urgent',timerState.remaining<=60&&(timerState.running||timerState.paused));
+  $('timerBar').style.width=(timerState.total>0
+    ?Math.max(0,Math.min(100,timerState.remaining/timerState.total*100)):0)+'%';
+  $('timerStatus').textContent=timerState.statusMsg
+    ||(p.icon+' '+p.label+' '+L.formatTimerLabel(timerState.total)
+      +(timerState.running?' · 가는 중':timerState.paused?' · 일시정지':' · 시작을 눌러줘'));
+  var start=$('timerStart');
+  start.textContent=timerState.finished?'🔕 사이렌 끄기'
+    :timerState.running?'⏸ 일시정지':timerState.paused?'▶ 이어서 시작':'▶ 시작';
+  start.className=timerState.finished?'t-stop':timerState.running?'t-pause':'t-start';
+  document.querySelectorAll('[data-timer-adjust]').forEach(function(b){
+    b.disabled=timerState.finished;
+  });
+}
+
 var pinState=null;
 function openParentModal(){
   pinState={who:null,digits:'',stage:'pick',first:''};
@@ -2200,7 +2487,14 @@ function drawPin(msg){
     }).join('')+'</div>'
     +'<p class="pin-hint">4자리부터 확인 버튼을 누를 수 있어요 · 6자리는 자동 확인</p></div>',true);
   document.querySelectorAll('[data-pin]').forEach(function(b){
-    b.onpointerdown=function(e){e.preventDefault();e.stopPropagation();pinKey(b.dataset.pin)};
+    b.onpointerdown=function(e){
+      e.preventDefault();e.stopPropagation();
+      b.classList.add('pressed'); /* 눌림 동작: 소리와 함께 버튼이 눌려 보인다 */
+      setTimeout(function(){b.classList.remove('pressed')},150);
+      pinKey(b.dataset.pin);
+    };
+    b.addEventListener('pointerup',function(){b.classList.remove('pressed')});
+    b.addEventListener('pointercancel',function(){b.classList.remove('pressed')});
     b.addEventListener('touchend',function(e){e.preventDefault()},{passive:false});
     b.onclick=function(e){e.preventDefault();if(e.detail===0)pinKey(b.dataset.pin)};
   });
@@ -2217,10 +2511,11 @@ function updatePinUI(msg){
 function pinKey(k){
   if(!pinState||pinState.locked)return;
   if(k==='지우기'){
+    sndClick();
     if(!pinState.digits.length)return;
-    pinState.digits=pinState.digits.slice(0,-1);sndClick();updatePinUI();return;
+    pinState.digits=pinState.digits.slice(0,-1);updatePinUI();return;
   }
-  if(k==='확인'){submitPin();return}
+  if(k==='확인'){sndClick();submitPin();return}
   if(pinState.digits.length>=6)return;
   pinState.digits+=k;
   sndClick();

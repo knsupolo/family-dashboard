@@ -617,7 +617,46 @@
     return !!(v && v.start && v.end && dateStr >= v.start && dateStr <= v.end);
   }
   function stateChars(state) { try { return JSON.stringify(state).length; } catch (e) { return 0; } }
-  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent, gcalAutoMembers: gcalAutoMembers, gcalIsExcluded: gcalIsExcluded, gcalIdentityKey: gcalIdentityKey, gcalSyncMerge: gcalSyncMerge, FAMILY_ALL: FAMILY_ALL, CHECK_SLOTS: CHECK_SLOTS, checkKey: checkKey, checkItemOccursOn: checkItemOccursOn, checkItemsForDate: checkItemsForDate, toggleCheckRecord: toggleCheckRecord, confirmCheckRecord: confirmCheckRecord, deleteCheckRecordsBefore: deleteCheckRecordsBefore, isPhotoDataUrl: isPhotoDataUrl, PHOTO_MAX_CHARS: PHOTO_MAX_CHARS, CHECK_STATUSES: CHECK_STATUSES, cycleCheckRecord: cycleCheckRecord, monthWeeks: monthWeeks, isVacationDay: isVacationDay, stateChars: stateChars };
+  // v0.10.3 공용 타이머: 아이 셋 공용 프리셋(특정 아이 이름·훈련 표현 없음)
+  var TIMER_PRESETS = [
+    { id: 'study', label: '공부', icon: '📚', seconds: 30 * 60 },
+    { id: 'homework', label: '숙제', icon: '✏️', seconds: 20 * 60 },
+    { id: 'clean', label: '정리', icon: '🧹', seconds: 10 * 60 },
+    { id: 'read', label: '독서', icon: '📖', seconds: 20 * 60 },
+    { id: 'tv', label: 'TV', icon: '📺', seconds: 30 * 60 },
+    { id: 'game', label: '게임', icon: '🎮', seconds: 30 * 60 },
+    { id: 'brush', label: '양치', icon: '🪥', seconds: 3 * 60 + 30 }
+  ];
+  var TIMER_ALERTS = [600, 300, 60]; // 종료 10분·5분·1분 전
+  function clampTimerSeconds(sec) {
+    sec = Math.round(Number(sec) || 0);
+    return Math.max(30, Math.min(180 * 60, sec));
+  }
+  function formatTimer(sec) {
+    sec = Math.max(0, Math.ceil(Number(sec) || 0));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function formatTimerLabel(sec) {
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    if (!s) return m + '분';
+    if (!m) return s + '초';
+    return m + '분 ' + s + '초';
+  }
+  // prevWhole -> whole 로 내려가며 지난 알림 지점. 전체 시간이 지점 이하이면 울리지 않는다
+  // (예: 정리 10분 프리셋은 시작하자마자 '10분 전' 알림이 울리면 안 됨).
+  function timerAlertsDue(totalSec, prevWhole, whole) {
+    return TIMER_ALERTS.filter(function (at) {
+      return totalSec > at && prevWhole > at && whole <= at;
+    });
+  }
+  // 마지막 10초 카운트다운 볼륨: 10초에 작게 시작해 1초에 가장 크게
+  function timerTickVolume(wholeSec) {
+    if (wholeSec < 1 || wholeSec > 10) return 0;
+    return Math.round((0.08 + (10 - wholeSec) * 0.028) * 1000) / 1000;
+  }
+  var api = { MEMBERS: MEMBERS, GRADES: GRADES, defaultState: defaultState, isEmptyState: isEmptyState, gradeDollars: gradeDollars, applyGrade: applyGrade, parseQuickInput: parseQuickInput, hashPin: hashPin, fmtDate: fmtDate, isRecurring: isRecurring, eventMemberIds: eventMemberIds, eventHasMember: eventHasMember, eventOccursOn: eventOccursOn, occurrencesOn: occurrencesOn, removeEventOccurrence: removeEventOccurrence, detachOccurrence: detachOccurrence, migrateState: migrateState, VAC_GRADES: VAC_GRADES, vacKidId: vacKidId, vacIsUsable: vacIsUsable, vacTodayQuests: vacTodayQuests, vacStats: vacStats, vacBalance: vacBalance, vacEvaluation: vacEvaluation, vacToggleCheck: vacToggleCheck, vacApplyGrade: vacApplyGrade, normalizeContact: normalizeContact, contactLink: contactLink, maskContact: maskContact, gcalDateOf: gcalDateOf, gcalTimeOf: gcalTimeOf, gcalSourceKey: gcalSourceKey, gcalIsDuplicate: gcalIsDuplicate, gcalToDashEvent: gcalToDashEvent, gcalAutoMembers: gcalAutoMembers, gcalIsExcluded: gcalIsExcluded, gcalIdentityKey: gcalIdentityKey, gcalSyncMerge: gcalSyncMerge, FAMILY_ALL: FAMILY_ALL, CHECK_SLOTS: CHECK_SLOTS, checkKey: checkKey, checkItemOccursOn: checkItemOccursOn, checkItemsForDate: checkItemsForDate, toggleCheckRecord: toggleCheckRecord, confirmCheckRecord: confirmCheckRecord, deleteCheckRecordsBefore: deleteCheckRecordsBefore, isPhotoDataUrl: isPhotoDataUrl, PHOTO_MAX_CHARS: PHOTO_MAX_CHARS, CHECK_STATUSES: CHECK_STATUSES, cycleCheckRecord: cycleCheckRecord, monthWeeks: monthWeeks, isVacationDay: isVacationDay, stateChars: stateChars, TIMER_PRESETS: TIMER_PRESETS, TIMER_ALERTS: TIMER_ALERTS, clampTimerSeconds: clampTimerSeconds, formatTimer: formatTimer, formatTimerLabel: formatTimerLabel, timerAlertsDue: timerAlertsDue, timerTickVolume: timerTickVolume };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FamilyLogic = api;
 })(typeof window !== 'undefined' ? window : this);
