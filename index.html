@@ -233,7 +233,7 @@ textarea:focus{border-color:var(--blue)}
   border-radius:999px;font-size:14px;font-weight:800;padding:1px 7px;vertical-align:2px}
 
 /* iPad 12.9 가로 (1366x1024) 등 넓은 가로 화면 */
-@media (min-width:1024px) and (orientation:landscape){
+@media (min-width:1024px) and (min-height:700px) and (orientation:landscape){
   main{max-width:1366px;padding:18px calc(22px + env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left))}
   header{padding:12px 26px}
   .today-layout{grid-template-columns:minmax(360px,5fr) 7fr;align-items:start}
@@ -423,7 +423,7 @@ body.settings-open{overflow:hidden}
 .parent-panel.collapsed{padding-top:10px;padding-bottom:10px}
 .parent-panel.collapsed h2{margin:0}
 /* 아이패드 가로: 모든 탭 한 화면(부모모드 포함). 페이지 스크롤 없이 영역 안에서만 스크롤 */
-@media (min-width:1024px) and (orientation:landscape){
+@media (min-width:1024px) and (min-height:700px) and (orientation:landscape){
   body{height:100dvh;overflow:hidden}
   #app{height:100dvh;display:flex;flex-direction:column}
   header{flex:0 0 auto}
@@ -479,13 +479,100 @@ body.settings-open{overflow:hidden}
 .check-row .qtitle{font-size:21px;font-weight:800;word-break:keep-all}
 .check-row.done .qtitle{color:#9db38f;text-decoration:line-through}
 .slot-head{font-size:16px;font-weight:900;color:#7a8a6d;margin:14px 0 2px}
-@media (min-width:1024px) and (orientation:landscape){
+@media (min-width:1024px) and (min-height:700px) and (orientation:landscape){
   body[data-tab="check"] main,body[data-tab="schedule"] main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
   body[data-tab="check"] .check-grid{flex:1;min-height:0}
   body[data-tab="check"] .check-grid>.card{overflow-y:auto;min-height:0;margin:0}
   body[data-tab="schedule"] .cal-card{flex:1;min-height:0;overflow-y:auto}
 }
 @media (max-width:760px){.check-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- v0.10.1: 기기별 UI (아이폰 세로/가로) ----------
+   패드(12.9 가로 1366x1024)는 위 min-height:700px 규칙으로 한 화면 유지.
+   아이폰 15 프로(852x393)/프로 맥스(932x430) 가로는 높이가 낮아 패드 규칙에 안 걸리고,
+   아래 폰 규칙으로 한 화면 강제를 풀어 페이지 스크롤 + 셀 최소 높이를 확보한다. */
+@media (max-width:767px), (orientation:landscape) and (max-height:500px){
+  body{height:auto;overflow:visible}
+  #app{height:auto;display:block}
+  header{padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));gap:6px}
+  .logo{gap:7px}.logo h1{font-size:20px}.logo .mascot{font-size:30px}
+  .logo .mascot svg{width:34px!important;height:34px!important}
+  .sub{font-size:13px}
+  .top-right{gap:6px}
+  .pill{font-size:14px;padding:5px 10px}
+  #saveState,#syncState{font-size:12px}
+  button.sound{padding:7px 10px;font-size:16px;border-radius:13px}
+  button.parent{padding:8px 12px;font-size:14px;border-radius:13px}
+  #parentBanner{padding:7px 12px;font-size:14px}
+  main{max-width:none;padding:10px calc(10px + env(safe-area-inset-right)) calc(78px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+  body[data-tab] main{display:block;overflow:visible}
+  .card{padding:14px;border-radius:20px;margin:10px 0}
+  .card h2{font-size:21px}
+  /* 오늘 */
+  .today-layout{grid-template-columns:minmax(0,1fr)}
+  .kids-grid{grid-template-columns:minmax(0,1fr);height:auto}
+  .kids-grid .card,.today-layout>.card{overflow:visible;min-height:0}
+  .event{font-size:16px;padding:10px 12px}
+  .contact-strip{padding:6px 9px;gap:6px}
+  .contact-strip button{padding:6px 9px;font-size:14px}
+  .parent-panel{overflow:visible}
+  .panel-btns{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+  .panel-btns button{padding:12px 6px;font-size:16px}
+  /* 일정(달력): 셀 최소 높이 확보, 겹침 방지 */
+  .cal-card{display:block;height:auto;overflow:visible;margin:0}
+  .cal-toggle button{padding:10px;font-size:17px}
+  .cal-nav h3{font-size:20px}
+  .cal-nav .ghost{padding:8px 11px;font-size:14px}
+  .month-grid{flex:none;grid-template-rows:none;gap:5px}
+  .month-dow{font-size:14px}
+  .month-cell{min-height:68px;padding:6px;border-radius:13px}
+  .month-cell .dnum{font-size:16px}
+  .chip{font-size:11px;padding:2px 5px;margin-top:3px}
+  .week-grid{grid-template-columns:minmax(0,1fr)}
+  .week-day{overflow:visible}
+  /* 체크 */
+  .check-grid{grid-template-columns:minmax(0,1fr)}
+  .check-grid>.card{overflow:visible;margin:0 0 10px}
+  .check-row{padding:8px 4px;gap:10px}
+  .check-row .check{width:50px;height:50px;flex-basis:50px;font-size:27px}
+  .check-row .qtitle{font-size:19px}
+  /* 메시지 */
+  .msg-grid{grid-template-columns:minmax(0,1fr)}
+  .msg-grid .card{overflow:visible}
+  .pick{min-width:96px;padding:12px 8px;font-size:18px}
+  .msg-text{font-size:18px}
+  /* 하단 메뉴/토글 */
+  nav#tabs{position:fixed;padding:2px calc(52px + env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left))}
+  nav#tabs button{max-width:none;font-size:11px}
+  nav#tabs button .tab-icon{font-size:19px}
+  nav#tabs button .tab-icon svg{width:22px;height:22px}
+  nav#tabs button#tabsHideBtn,#tabsShowBtn{width:34px;height:34px;max-width:34px}
+  /* 팝업/설정 */
+  .modal-back,#settingsModalBack{padding:10px}
+  .modal{padding:18px;max-height:94dvh}
+  #settingsBox{padding:4px 14px 14px;max-height:94dvh}
+  .photo-row{flex-wrap:wrap}
+  .quest .qtitle{font-size:17px}
+  .quest .check{width:40px;height:40px}
+  .toast{white-space:normal;text-align:center;max-width:92vw;font-size:17px}
+}
+/* 아이폰 가로 전용: 너비가 넉넉하니 2~3열 유지하되 한 화면 강제는 없음 */
+@media (orientation:landscape) and (max-height:500px){
+  .today-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  .kids-grid{grid-template-columns:minmax(0,1fr)}
+  .check-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .check-row .check{width:46px;height:46px;flex-basis:46px;font-size:25px}
+  .check-row .qtitle{font-size:17px}
+  .msg-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  .month-cell{min-height:76px}
+  .week-grid{grid-template-columns:repeat(7,minmax(0,1fr));align-items:start}
+  .week-day{padding:8px}
+  .week-day .day-head{font-size:16px}
+  .week-day .event{font-size:13px;padding:7px 8px;gap:6px;word-break:keep-all;overflow-wrap:anywhere}
+  .week-day .event .time{min-width:0}
+  header{flex-wrap:nowrap}
+  .logo h1{white-space:nowrap}
+}
 </style></head><body>
 <div id="gate" hidden>
   <div class="gate-card">
@@ -519,7 +606,7 @@ body.settings-open{overflow:hidden}
 </div>
 <div id="modalRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
-<script src="logic.js?v=100"></script>
+<script src="logic.js?v=101"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -853,7 +940,7 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.0';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.1';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
