@@ -13,7 +13,19 @@ ok('빈 상태 판정',()=>{assert.strictEqual(L.isEmptyState(null),true);assert
 // Code.gs 모의 실행
 function mockBackend(){
   const cells={};const props={};
-  const sheet={getRange:(a)=>({getValue:()=>cells[a]??'',setValue:(v)=>{cells[a]=v}})};
+  // A1=버전, A2부터 상태 JSON 조각 (v0.9.3 나눠 저장)
+  const sheet={
+    getLastRow:()=>Object.keys(cells).reduce((m,k)=>Math.max(m,+k.slice(1)||0),0),
+    getRange:(a,b,nr)=>{
+      if(typeof a==='string')return{getValue:()=>cells[a]??'',setValue:(v)=>{cells[a]=v}};
+      const rows=nr||1;
+      return{
+        getValues:()=>Array.from({length:rows},(_,i)=>[cells['A'+(a+i)]??'']),
+        setValues:(vals)=>{vals.forEach((r,i)=>{cells['A'+(a+i)]=r[0]})},
+        clearContent:()=>{for(let i=0;i<rows;i++)delete cells['A'+(a+i)]}
+      };
+    }
+  };
   const ctx={
     SpreadsheetApp:{getActiveSpreadsheet:()=>({getSheetByName:()=>sheet,insertSheet:()=>sheet})},
     PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>{props[k]=v}})},
@@ -210,9 +222,9 @@ ok('v0.7.1 UI: safe-area·flex 한 화면·부모모드 스크롤',()=>{
   assert.ok(h.includes('env(safe-area-inset-top)')); // 상단 상태바 겹침 방지
   assert.ok(h.includes('env(safe-area-inset-bottom)'));
   assert.ok(!h.includes('calc(100dvh - 150px)')&&!h.includes('calc(100dvh - 182px)')); // 하드코딩 높이 제거
-  assert.ok(h.includes('body[data-tab="today"]:not(.parent-on) #app{height:100dvh;display:flex'));
-  assert.ok(h.includes('body[data-tab="today"]:not(.parent-on) nav#tabs{position:static'));
-  assert.ok(h.includes('body[data-tab="today"].parent-on{height:auto;overflow:visible}'));
+  assert.ok(h.includes('#app{height:100dvh;display:flex;flex-direction:column}')); // v0.9.3 모든 탭 한 화면
+  assert.ok(h.includes('nav#tabs{position:static;flex:0 0 auto}'));
+  assert.ok(!h.includes('body[data-tab="today"].parent-on{height:auto')); // 부모모드도 한 화면
   assert.ok(h.includes('minmax(0,6fr)')); // 좌우 잘림 방지
   assert.ok(!h.includes('backdrop-filter'));
   assert.ok(h.includes('color:#1f2937')&&h.includes('text-shadow:none')); // 제목 진하게 (v0.9.2 잉크색)
@@ -242,7 +254,19 @@ ok('v0.8 gcal 중복 판정: 원본 id·제목+날짜+시간·반복 발생일',
   assert.strictEqual(L.gcalIsDuplicate([],g),false);});
 ok('v0.8 백엔드 calendars/calendarEvents+가족 코드+권한 오류',()=>{
   const cells={};const props={};
-  const sheet={getRange:(a)=>({getValue:()=>cells[a]??'',setValue:(v)=>{cells[a]=v}})};
+  // A1=버전, A2부터 상태 JSON 조각 (v0.9.3 나눠 저장)
+  const sheet={
+    getLastRow:()=>Object.keys(cells).reduce((m,k)=>Math.max(m,+k.slice(1)||0),0),
+    getRange:(a,b,nr)=>{
+      if(typeof a==='string')return{getValue:()=>cells[a]??'',setValue:(v)=>{cells[a]=v}};
+      const rows=nr||1;
+      return{
+        getValues:()=>Array.from({length:rows},(_,i)=>[cells['A'+(a+i)]??'']),
+        setValues:(vals)=>{vals.forEach((r,i)=>{cells['A'+(a+i)]=r[0]})},
+        clearContent:()=>{for(let i=0;i<rows;i++)delete cells['A'+(a+i)]}
+      };
+    }
+  };
   const mkEv=(id,title,start,end,allDay)=>({getId:()=>id,getTitle:()=>title,
     getStartTime:()=>start,getEndTime:()=>end,isAllDayEvent:()=>allDay,
     getLocation:()=>'운동장',getDescription:()=>'메모'});
@@ -379,7 +403,7 @@ ok('v0.9 UI: 작은 하단 메뉴·숨김 토글·자동 동기화·버전',()=>
   assert.ok(h.includes('gcalWhoHtml(g)')); // 미리보기 자동 참여자
   assert.ok(h.includes('memberManual=true')); // 수동 수정 보호 표시
   assert.ok(h.includes('gcalTombstones'));
-  assert.ok(h.includes('v0.9.2')&&h.includes('logic.js?v=092'));
+  assert.ok(h.includes('v0.9.3')&&h.includes('logic.js?v=093'));
   assert.ok(!h.includes('data-gcal-member')); // 전역 참여자 선택 제거
 });
 console.log('\nv0.9.0 포함 총 '+pass+'개 테스트 통과');
@@ -439,7 +463,7 @@ ok('v0.9.1 UI: 토글 같은 자리·세로 중앙·버전',()=>{
   assert.ok(h.includes('flex-direction:column;align-items:center;justify-content:center'));
   // 미리보기에서도 가족 아닌 생일 제외
   assert.ok(h.includes('gcalIsExcluded(g.title)')&&h.includes('가족 아님 · 제외'));
-  assert.ok(h.includes('v0.9.2')&&h.includes('logic.js?v=092'));});
+  assert.ok(h.includes('v0.9.3')&&h.includes('logic.js?v=093'));});
 console.log('\nv0.9.1 포함 총 '+pass+'개 테스트 통과');
 
 /* v0.9.2 실기기 사진 피드백: 얇은 하단 메뉴 / 진한 제목 / 새로고침 제거 / 설정 팝업 */
@@ -461,5 +485,64 @@ ok('v0.9.2 UI: 얇은 메뉴·진한 제목·새로고침 제거·설정 팝업�
   assert.ok(h.includes("e.target.id==='settingsModalBack'"));
   assert.ok(h.includes("$('settingsClose').onclick=closeSettings"));
   assert.ok(h.includes('max-height:92dvh;overflow-y:auto'));
-  assert.ok(h.includes('v0.9.2')&&h.includes('logic.js?v=092'));});
+  assert.ok(h.includes('v0.9.3')&&h.includes('logic.js?v=093'));});
 console.log('\nv0.9.2 포함 총 '+pass+'개 테스트 통과');
+
+/* v0.9.3: 부모 컨트롤 접기 / 모든 탭 한 화면 / 아이 프로필 사진 */
+ok('v0.9.3 사진 dataURL 판정·상한',()=>{
+  const tiny='data:image/jpeg;base64,'+Buffer.from('fakejpeg').toString('base64');
+  assert.strictEqual(L.isPhotoDataUrl(tiny),true);
+  assert.strictEqual(L.isPhotoDataUrl('https://example.com/a.jpg'),false);
+  assert.strictEqual(L.isPhotoDataUrl('data:text/html;base64,PHNjcmlwdD4='),false);
+  assert.strictEqual(L.isPhotoDataUrl(''),false);
+  assert.strictEqual(L.isPhotoDataUrl(null),false);
+  assert.ok(L.PHOTO_MAX_CHARS<=12000); // 시트 셀 제한 대비 상한
+  assert.strictEqual(L.isPhotoDataUrl('data:image/jpeg;base64,'+'A'.repeat(L.PHOTO_MAX_CHARS*2)),false);});
+ok('v0.9.3 사진 state 마이그레이션',()=>{
+  const tiny='data:image/jpeg;base64,'+Buffer.from('fakejpeg').toString('base64');
+  const s=L.migrateState({members:L.defaultState().members,photos:{kid1:tiny,kid2:'javascript:alert(1)',haeun:123}});
+  assert.strictEqual(s.photos.kid1,tiny);
+  assert.strictEqual(s.photos.kid2,undefined); // 잘못된 값 제거
+  assert.strictEqual(s.photos.haeun,undefined);
+  const old=L.migrateState({members:L.defaultState().members}); // 옛 state에 photos 없음
+  assert.deepStrictEqual(old.photos,{});
+  assert.deepStrictEqual(L.defaultState().photos,{});});
+ok('v0.9.3 백엔드 큰 state 나눠 저장 왕복',()=>{
+  const b=mockBackend();const big=L.defaultState();
+  big.photos={kid1:'data:image/jpeg;base64,'+'A'.repeat(11000),
+              kid2:'data:image/jpeg;base64,'+'B'.repeat(11000),
+              haeun:'data:image/jpeg;base64,'+'C'.repeat(11000)};
+  big.events=Array.from({length:300},(_,i)=>({id:'e'+i,memberId:'kid1',memberIds:['kid1'],
+    date:'2026-12-21',time:'10:00',title:'일정 '+i+' '+'가'.repeat(40),repeat:'none',repeatDays:[],repeatUntil:'',exceptions:[],supply:''}));
+  assert.ok(JSON.stringify(big).length>50000); // 셀 한 개 제한 초과 크기
+  assert.strictEqual(b.post({action:'init',familyCode:'test1234',state:big}).version,1);
+  const l=b.post({action:'load',familyCode:'test1234'});
+  assert.strictEqual(l.ok,true);
+  assert.strictEqual(l.state.photos.haeun,big.photos.haeun);
+  assert.strictEqual(l.state.events.length,300);
+  // 작아진 state로 다시 저장하면 남은 조각이 섞이지 않음
+  const small=L.defaultState();
+  assert.strictEqual(b.post({action:'save',familyCode:'test1234',baseVersion:1,state:small}).version,2);
+  const l2=b.post({action:'load',familyCode:'test1234'});
+  assert.deepStrictEqual(l2.state.photos,{});
+  assert.strictEqual(l2.state.events.length,0);});
+ok('v0.9.3 UI: 컨트롤 접기·한 화면·사진 등록·버전',()=>{
+  const h=fs.readFileSync(__dirname+'/../index.html','utf8');
+  // 부모 컨트롤 접기 토글 + 기기 저장
+  assert.ok(h.includes('id="panelToggleBtn"')&&h.includes("localStorage.getItem('fd_panel_collapsed')"));
+  assert.ok(h.includes("localStorage.setItem('fd_panel_collapsed'"));
+  assert.ok(h.includes('parent-panel collapsed'));
+  assert.ok(h.includes("if(parent&&$('quickBtn'))")); // 접힌 상태에서도 오류 없음
+  // 모든 탭 한 화면: 달력 그리드 행 배분, 메시지 좌우 배치, 영역 안 스크롤
+  assert.ok(h.includes('.month-grid{flex:1;min-height:0;grid-template-rows:auto repeat(6,minmax(0,1fr))'));
+  assert.ok(h.includes('body[data-tab="msg"] main{display:grid'));
+  assert.ok(h.includes('body[data-tab="today"] .kids-grid{height:100%'));
+  assert.ok(h.includes('class="card cal-card"'));
+  // 프로필 사진: 설정에서 등록/삭제, 동그란 표시, 축소 저장
+  assert.ok(h.includes('📷 아이 프로필 사진')&&h.includes('data-photo-input'));
+  assert.ok(h.includes('data-photo-clear')&&h.includes('기본 캐릭터로'));
+  assert.ok(h.includes('handlePhotoFile')&&h.includes('L.PHOTO_MAX_CHARS'));
+  assert.ok(h.includes('avatar-photo')&&h.includes('border-radius:50%'));
+  assert.ok(h.includes('id="panelPhoto"')); // 부모 컨트롤에서 바로 열기
+  assert.ok(h.includes('v0.9.3')&&h.includes('logic.js?v=093'));});
+console.log('\nv0.9.3 포함 총 '+pass+'개 테스트 통과');
