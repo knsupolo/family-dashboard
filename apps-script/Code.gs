@@ -1,5 +1,5 @@
 /**
- * 가족 대시보드 백엔드 v0.9.3 (2026-12-20)
+ * 가족 대시보드 백엔드 v0.10.10 (나눠 저장은 v0.9.3부터, 재배포해야 실제 반영) (2026-12-20)
  * @OnlyCurrentDoc
  * 상태 JSON을 시트 'data' A2부터 나눠 저장한다(셀 5만자 제한, 프로필 사진 대비). A1=버전.
  * 가족 코드는 스크립트 속성에 해시로만 저장한다(코드에 키 없음).
@@ -28,6 +28,7 @@ function doPost(e) {
     if (!checkCode_(body.familyCode || body.code)) return json_({ ok: false, error: 'bad_family_code' });
     if (action === 'load') return json_({ ok: true, version: getVersion_(), state: getState_() });
     if (action === 'save') return json_(save_(body));
+    if (action === 'appendReply') return json_(appendReply_(body));
     if (action === 'calendars') return json_(calendars_());
     if (action === 'calendarEvents') return json_(calendarEvents_(body));
     return json_({ ok: false, error: 'unknown_action' });
@@ -103,6 +104,36 @@ function save_(body) {
   setState_(body.state);
   sh.getRange('A1').setValue(current + 1);
   return { ok: true, version: current + 1 };
+}
+
+/* ---------- v0.10.10 아이폰 단축어 답장 기록 ----------
+   단축어가 아이메시지를 보내면서 이 액션을 호출하면 대시보드 메시지함에 답장이 기록된다.
+   body: {action:'appendReply', familyCode, to:'dad'|'mom', text} */
+function appendReply_(body) {
+  var to = body.to === 'mom' ? 'mom' : 'dad';
+  var text = String(body.text || '').trim().slice(0, 500);
+  if (!text) return { ok: false, error: 'empty_text' };
+  var state = getState_();
+  if (isEmptyState_(state)) return { ok: false, error: 'empty_state' };
+  if (!Array.isArray(state.requests)) state.requests = [];
+  var target = null;
+  for (var i = state.requests.length - 1; i >= 0; i--) {
+    var r = state.requests[i];
+    if ((r.to || 'dad') === to && !r.reply) { target = r; break; }
+  }
+  var now = new Date().toISOString();
+  if (target) {
+    target.reply = text; target.read = true; target.replyAt = now; target.via = 'shortcut';
+  } else {
+    state.requests.push({ id: 'r' + Date.now(), memberId: to, to: to,
+      text: '(아이메시지로 보낸 답장)', status: '대기', read: true,
+      reply: text, createdAt: now, replyAt: now, via: 'shortcut' });
+  }
+  var sh = sheet_();
+  setState_(state);
+  var v = getVersion_() + 1;
+  sh.getRange('A1').setValue(v);
+  return { ok: true, version: v };
 }
 /* ---------- v0.8 구글캘린더 가져오기 (읽기 전용) ---------- */
 function calendarError_(err) {
