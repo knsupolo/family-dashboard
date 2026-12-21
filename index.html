@@ -811,7 +811,7 @@ button.avatar-btn::after{content:'📷';position:absolute;right:-4px;bottom:-4px
 <div id="modalRoot"></div>
 <div id="timerRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
-<script src="logic.js?v=109"></script>
+<script src="logic.js?v=110"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -1191,7 +1191,7 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.9';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.10';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
@@ -2334,7 +2334,7 @@ function msgItemHtml(r){
   return '<div class="msg-item'+(!read?' unread':'')+'">'
     +'<div>'+avatarOf(r.memberId,'normal',34)+' <b>'+esc(member(r.memberId).name)+'</b> '+badge+'</div>'
     +'<div class="msg-text">'+esc(r.text)+'</div>'
-    +(r.reply?'<div class="msg-reply">'+avatarOf(r.to||'dad','happy',30)+' <b>'+esc(member(r.to||'dad').name)+'</b>: '+esc(r.reply)+'</div>':'')
+    +(r.reply?'<div class="msg-reply">'+avatarOf(r.to||'dad','happy',30)+' <b>'+esc(member(r.to||'dad').name)+'</b>: '+esc(r.reply)+(r.via==='shortcut'?' <span class="badge blue">아이메시지</span>':'')+'</div>':'')
     +parentBtns+'</div>';
 }
 function vMsg(){
