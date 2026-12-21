@@ -776,6 +776,163 @@ button.avatar-btn::after{content:'📷';position:absolute;right:-4px;bottom:-4px
   .card{padding:14px}
   body[data-tab="today"] main,body[data-tab="msg"] main{overflow:hidden}
 }
+
+/* ---------- v0.10.11 폰 전용 UI ----------
+   확정안(찰떡이·피클·듀엣 승인): 폭 500px 이하=폰 세로, 높이 500px 이하=폰 가로.
+   폰 규칙은 이 별도 블록에만 두고 기존 패드 규칙은 수정하지 않는다.
+   아이패드 프로 12.9 가로(1366x1024)는 두 조건 모두 해당 없어 화면이 그대로다. */
+.timer-all .icon-btn{color:var(--muted)}
+.kid-summary{display:none}
+.timer-kid-tabs{display:none}
+.check-actions button.check-more{display:none}
+@media (max-width:500px), (orientation:landscape) and (max-height:500px){
+  /* 상단 바 한 줄 */
+  header{flex-wrap:nowrap;padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left))}
+  .logo{gap:6px;min-width:0;flex:0 1 auto;overflow:hidden}
+  .logo h1{font-size:16px;white-space:nowrap}
+  .logo .mascot svg{width:30px!important;height:30px!important}
+  .sub{display:none}
+  .logo h1::after{content:' v0.10.11';font-size:11px;color:var(--muted);font-weight:700}
+@media (max-width:500px){
+  /* 폰 세로 상단 바: 제목이 잘리지 않게 알약·버전 접미사를 접는다(현황은 오늘 요약에 있음) */
+  .pill.fire{display:none}
+  .logo h1::after{content:''}
+  .logo h1{font-size:15px}
+}
+  .top-right{flex-wrap:nowrap;gap:5px}
+  .pill{font-size:13px;padding:4px 8px;white-space:nowrap}
+  #saveState{display:none}
+  #syncState{font-size:10px}
+  button.timer-top-btn{font-size:13px;padding:7px 9px}
+  button.sound{padding:6px 8px;font-size:15px}
+  button.parent{padding:8px 10px;font-size:13px;white-space:nowrap}
+  main{padding:8px calc(8px + env(safe-area-inset-right)) calc(74px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))}
+  .card{padding:12px;border-radius:18px}
+  .card h2{font-size:19px}
+  .event{font-size:15px;padding:9px 10px;gap:7px;word-break:keep-all;overflow-wrap:anywhere}
+  .event .time{min-width:42px}
+  /* 오늘: 아이별 한 줄 요약 */
+  .kid-card{padding:10px 12px}
+  .kid-head{margin-bottom:2px;gap:9px}
+  .kid-head .avatar{width:44px;height:44px}
+  .kid-head h3{font-size:19px}
+  .kid-card .kid-meta{display:none}
+  .kid-card .progress-wrap{display:none}
+  .kid-summary{display:block;font-size:15px;font-weight:800;margin:4px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kid-card .ghost{padding:8px 12px;font-size:14px}
+  .kid-card p{margin:6px 0 0!important}
+  .contact-strip{font-size:14px}
+  .contact-strip button{padding:6px 8px;font-size:13px;white-space:nowrap}
+  /* 주 보기 A안: 날짜 위, 일정 아래 전체 폭 */
+  .week-day{flex-direction:column;gap:6px;padding:10px}
+  .week-day .day-head{flex:none;width:100%;font-size:16px;flex-wrap:wrap}
+  .week-day .day-head br{display:none}
+  .week-events{width:100%}
+  .week-events .event{flex:1 1 100%;margin:0}
+  .cal-nav{gap:6px}
+  .cal-nav h3{font-size:17px;white-space:nowrap}
+  .cal-nav .ghost{padding:8px 9px;font-size:13px;white-space:nowrap}
+  .cal-toggle button{padding:9px;font-size:16px}
+  /* 체크: 한 줄에 제목+완료/없음, 나머지는 ⋯ 접기 */
+  .check-row{flex-wrap:nowrap;padding:7px 2px;gap:8px}
+  .check-row .check{width:40px;height:40px;flex:0 0 40px;font-size:22px;border-radius:13px}
+  .check-row .check.st-none,.check-row .check.st-etc{font-size:13px}
+  .check-row .qtitle{flex:1 1 auto;min-width:0;font-size:16px}
+  .check-actions{flex:0 0 auto;flex-wrap:nowrap;gap:4px}
+  .check-actions button{padding:8px 9px;font-size:14px;white-space:nowrap}
+  .check-actions button{display:none}
+  .check-actions button[data-check-status$=":done"],
+  .check-actions button[data-check-status$=":none"],
+  .check-actions button[data-missed-carry],
+  .check-actions button.check-more{display:block}
+  .check-row.open{flex-wrap:wrap}
+  .check-row.open .check-actions{flex:1 1 100%;flex-wrap:wrap;padding-left:48px}
+  .check-row.open .check-actions button{display:block}
+  .check-row [data-check-del]{padding:6px 8px}
+  .slot-head{font-size:14px;margin:10px 0 0}
+  .missed-box .check-row .qtitle{font-size:15px}
+  /* 타이머: 아이 탭 + 선택한 아이 큰 시계, 하단 엄지 영역 고정 */
+  #timerBack{gap:8px;padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+  .timer-head{flex-direction:column;align-items:stretch;gap:8px}
+  .timer-head h2{font-size:21px;white-space:nowrap}
+  .timer-all{flex-wrap:nowrap;gap:5px}
+  .timer-all button{flex:1;padding:10px 2px;font-size:13px;white-space:nowrap;border-radius:13px}
+  .timer-all .icon-btn{flex:0 0 auto;padding:10px 9px;font-size:13px;white-space:nowrap}
+  .timer-kid-tabs{display:flex;gap:6px}
+  .timer-kid-tabs button{flex:1;border:3px solid var(--line);border-bottom-width:5px;background:#fff;border-radius:16px;
+    padding:8px 2px;font-size:15px;color:var(--ink);white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px}
+  .timer-kid-tabs button .tt-time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
+  .timer-kid-tabs button.on{border-color:var(--green);background:#d7ffb8;color:var(--green-d)}
+  .timer-kid-tabs button.running{border-color:var(--green)}
+  .timer-kid-tabs button.finished{border-color:var(--red);background:#ffe1e1;color:var(--red-d);animation:timerAlarmBg .55s ease-in-out infinite alternate}
+  .timer-grid{grid-template-columns:minmax(0,1fr);flex:1;min-height:0}
+  .timer-card{display:none;overflow-y:auto;padding:12px;gap:8px}
+  .timer-card.phone-on{display:flex}
+  .timer-kid{font-size:23px}
+  .timer-kid svg,.timer-kid .avatar-photo{width:40px!important;height:40px!important}
+  .timer-card .timer-presets{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .timer-card .timer-preset{min-height:56px}
+  .timer-card .timer-preset .tp-name{font-size:14px;white-space:nowrap}
+  .timer-card .timer-clock{font-size:min(32vw,26vh,180px)}
+  .timer-card .timer-adjust button{padding:10px 2px;font-size:15px;white-space:nowrap}
+  .timer-card .timer-controls{margin-top:auto;position:sticky;bottom:0;background:rgba(255,255,255,.96);padding-top:8px}
+  .timer-card .timer-controls button{min-height:56px;font-size:19px;white-space:nowrap}
+  .timer-card-info{font-size:14px}
+  .timer-info-bar{flex-wrap:nowrap;font-size:13px;padding:8px 10px;gap:8px;overflow:hidden}
+  .timer-info-bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .timer-hint{display:none}
+  .timer-done-banner{font-size:20px;padding:9px 12px}
+  /* 메시지·팝업 */
+  .pick{min-width:0;padding:10px 4px;font-size:16px}
+  .modal{padding:16px}
+  .summary-row{padding:10px;gap:9px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  /* 폰 가로: 높이가 낮으니 타이머는 시계와 프리셋을 나란히, 체크는 3열 유지 */
+  .timer-head{flex-direction:row;align-items:center}
+  .timer-head h2{font-size:19px}
+  .timer-all{flex:1}
+  .timer-card.phone-on{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+    grid-template-areas:"kid presets" "status presets" "clock adjust" "bar controls" "info controls";
+    align-content:start;column-gap:14px}
+  .timer-card .timer-kid{grid-area:kid}
+  .timer-card .timer-presets{grid-area:presets;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .timer-card .timer-status{grid-area:status;text-align:left}
+  .timer-card .timer-clock{grid-area:clock;font-size:min(15vw,23vh,130px);text-align:left}
+  .timer-card .timer-preset{min-height:42px;padding:3px 1px}
+  .timer-card .timer-preset .tp-icon{font-size:16px}
+  .timer-card .timer-kid{font-size:20px}
+  .timer-card .timer-status{font-size:14px;min-height:0}
+  .timer-card .timer-adjust button{padding:8px 2px}
+  .timer-card .timer-controls button{min-height:48px}
+  #timerBack{gap:6px}
+  .timer-all button{padding:8px 2px}
+  .timer-kid-tabs button{padding:5px 2px;font-size:14px}
+  .timer-card{padding:10px;row-gap:5px}
+  .timer-card .timer-preset{min-height:38px}
+  .timer-card .timer-clock{font-size:min(14vw,20vh,120px)}
+  .timer-head h2{font-size:17px}
+  .timer-all button{padding:6px 2px;font-size:12px}
+  .timer-kid-tabs button{padding:3px 2px;font-size:13px}
+  .timer-card{row-gap:4px;padding:8px 10px}
+  .timer-card .timer-preset{min-height:34px}
+  .timer-card .timer-preset .tp-icon{font-size:14px}
+  .timer-card .timer-preset .tp-time{display:none}
+  .timer-card .timer-adjust button{padding:6px 2px}
+  .timer-card .timer-progress{grid-area:bar}
+  .timer-card .timer-adjust{grid-area:adjust}
+  .timer-card .timer-controls{grid-area:controls;margin-top:0;position:static}
+  .timer-card-info{display:none}
+  .timer-card-info{grid-area:info;margin-top:0}
+  .timer-info-bar{display:none}
+  .check-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .check-row .qtitle{font-size:14px}
+  .check-actions button{padding:7px 7px;font-size:13px}
+  .kid-card .kid-summary{font-size:14px}
+  .week-day{flex-direction:row}
+  .week-day .day-head{flex:0 0 86px;width:auto;font-size:14px}
+  .week-events .event{flex:0 1 auto}
+}
 </style></head><body>
 <div id="gate" hidden>
   <div class="gate-card">
@@ -811,7 +968,7 @@ button.avatar-btn::after{content:'📷';position:absolute;right:-4px;bottom:-4px
 <div id="modalRoot"></div>
 <div id="timerRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
-<script src="logic.js?v=110"></script>
+<script src="logic.js?v=111"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -1006,6 +1163,16 @@ function avatarOf(id,mood,size){
 }
 function todayStr(offset){var d=new Date();d.setDate(d.getDate()+(offset||0));return L.fmtDate(d)}
 function kids(){return state.members.filter(function(m){return m.role==='kid'})}
+/* v0.10.11: 오늘 할 일 현황은 체크 탭 항목 기준(방학 기간엔 방학앱 퀘스트 포함).
+   예전에는 state.quests만 세서 학기 중 설정 현황·상단 알약이 0/0으로 떴다. */
+function todayCheckStats(kidId){
+  var items=L.checkItemsForDate(state,kidId,todayStr(0));
+  var done=items.filter(function(i){return i.done}).length,total=items.length;
+  if(vacLinked()&&L.isVacationDay(vacState.vacation,kidId,todayStr(0))){
+    var vs=L.vacStats(vacState,kidId,todayStr(0));done+=vs.done;total+=vs.total;
+  }
+  return {done:done,total:total,items:items};
+}
 function questStats(kidId){
   if(vacLinked())return L.vacStats(vacState,kidId,todayStr(0));
   var qs=state.quests[kidId]||[];
@@ -1014,7 +1181,7 @@ function questStats(kidId){
 }
 function progressBar(done,total,color){
   var pct=total?Math.round(done/total*100):0;
-  return '<div class="progress-wrap"><div class="progress-label"><span>오늘 퀘스트</span><span>'+done+' / '+total+' 완료'+(total&&done===total?' 🎉':'')+'</span></div>'
+  return '<div class="progress-wrap"><div class="progress-label"><span>오늘 할 일</span><span>'+done+' / '+total+' 완료'+(total&&done===total?' 🎉':'')+'</span></div>'
     +'<div class="progress"><i style="width:'+pct+'%;background:'+(color||'var(--green)')+'"></i></div></div>';
 }
 function celebrate(msg){
@@ -1191,7 +1358,7 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.10';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.11';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
@@ -1205,7 +1372,7 @@ function render(){
     +'<span class="badge blue">아이 모드에서는 보기·체크·메시지만 가능</span>';}
   else{banner.className='';banner.innerHTML='';}
   var totalDone=0,totalQuests=0,totalDollars=0;
-  kids().forEach(function(k){var s=questStats(k.id);totalDone+=s.done;totalQuests+=s.total;totalDollars+=vacLinked()?L.vacBalance(vacState,k.id):(state.dollars[k.id]||0)});
+  kids().forEach(function(k){var s=todayCheckStats(k.id);totalDone+=s.done;totalQuests+=s.total;totalDollars+=vacLinked()?L.vacBalance(vacState,k.id):(state.dollars[k.id]||0)});
   $('streakPill').textContent='🔥 '+totalDone+'/'+totalQuests;
   $('dollarPill').textContent='💵 $'+totalDollars;$('dollarPill').style.display=parent?'':'none';
   var unread=state.requests.filter(function(r){return !r.read&&r.status!=='승인'&&r.status!=='거절'}).length;
@@ -1490,14 +1657,14 @@ function confirmDeleteEvent(eventId,occDate){
 }
 function questSummaryHtml(){
   return '<h3 style="margin-top:16px">✅ 오늘 할일 체크 현황</h3>'+kids().map(function(k){
-    var qs=state.quests[k.id]||[],st=questStats(k.id);
-    var remain=qs.filter(function(q){return !(q.doneDates&&q.doneDates[todayStr(0)])})
-      .map(function(q){return esc(q.title)}).join(', ');
+    var st=todayCheckStats(k.id);
+    var remain=st.items.filter(function(i){return !i.done&&i.status!=='none'&&i.status!=='etc'})
+      .map(function(i){return esc(i.title)}).join(', ');
     return '<div class="summary-row">'+avatarOf(k.id,st.total&&st.done===st.total?'cheer':'normal',44)
       +'<div class="grow"><b style="color:'+colorOf(k.id)+'">'+esc(k.name)+'</b> '
       +'<span class="badge '+(st.total&&st.done===st.total?'green':'blue')+'">'+st.done+' / '+st.total+' 완료</span>'
       +progressBar(st.done,st.total,colorOf(k.id))
-      +'<div class="remain">'+(st.total===0?'퀘스트 없음':remain?'남은 할일: '+remain:'전부 완료 🎉')+'</div></div></div>';
+      +'<div class="remain">'+(st.total===0?'오늘 할 일 없음':remain?'남은 할일: '+remain:'전부 완료 🎉')+'</div></div></div>';
   }).join('');
 }
 
@@ -1928,9 +2095,13 @@ function vToday(){
     +'<h2 style="margin-top:20px">🌅 내일 일정</h2>'+eventList(todayStr(1))+'</div><div class="kids-grid">'
     +kids().map(function(k){
       var sup=state.supplies.filter(function(x){return x.memberId===k.id&&(x.date===todayStr(0)||x.date===todayStr(1))});
-      var st=questStats(k.id);
+      var st=todayCheckStats(k.id);
+      var nextItem=st.items.filter(function(i){return !i.done&&i.status!=='none'&&i.status!=='etc'})[0];
       return '<div class="card kid-card clickable" data-kid-card="'+k.id+'" role="button" style="border-top:8px solid '+colorOf(k.id)+'">'+kidCardHead(k)
         +'<p class="kid-meta">🎒 준비물: '+(sup.length?sup.map(function(x){return esc(x.title)+'('+x.date.slice(5)+')'}).join(', '):'없음')+'</p>'
+        +'<p class="kid-summary">✅ '+st.done+'/'+st.total+' 완료'
+        +(nextItem?' · 다음: '+esc(nextItem.title):st.total?' · 전부 완료 🎉':'')
+        +(sup.length?' · 🎒 '+sup.length+'개':'')+'</p>'
         +progressBar(st.done,st.total,colorOf(k.id))
         +'<p style="margin:12px 0 0"><button class="ghost" data-ask="'+k.id+'" aria-expanded="false">🔮 내일 수업·준비물 묻기 ⌄</button></p>'
         +'<div class="answer" id="ans-'+k.id+'"></div></div>';
@@ -2118,6 +2289,7 @@ function checkRowHtml(k,it){
       +'<button data-check-move="'+k.id+':'+esc(it.id)+':1" aria-label="아래로">▼</button>':'')
       +(!st?'<button class="'+(it.carry==='in'?'carry-on':'')+'" data-check-carry="'+k.id+':'+esc(it.id)+':in">내일 넣기</button>'
       +'<button class="'+(it.carry==='out'?'carry-on':'')+'" data-check-carry="'+k.id+':'+esc(it.id)+':out">내일 빼기</button>':'')
+      +'<button class="check-more" data-check-more aria-label="순서·내일 넣기빼기 더보기" aria-expanded="false">⋯</button>'
       +'</span>';
   }
   return '<div class="check-row'+(it.done?' done':'')+(st?' st-'+st:'')+'">'
@@ -2197,6 +2369,10 @@ function vCheck(){
     var st=L.cycleCheckRecord(state,kid,today,id);save();
     if(st==='done')celebrate('⭐ 잘했어요, '+member(kid).name+'!');else sndClick();
     render();
+  }});
+  document.querySelectorAll('[data-check-more]').forEach(function(btn){btn.onclick=function(){
+    var row=btn.closest('.check-row'),open=row.classList.toggle('open');
+    btn.setAttribute('aria-expanded',open?'true':'false');sndClick();
   }});
   document.querySelectorAll('[data-check-status]').forEach(function(btn){btn.onclick=function(){
     var p=btn.dataset.checkStatus.split(':'),kid=p[0],st=p[p.length-1],id=p.slice(1,-1).join(':');
@@ -2382,7 +2558,7 @@ timerKids.forEach(function(id){
     paused:false,finished:false,endAt:0,lastWhole:1800,alerted:{},statusMsg:'',
     siren:null,sirenStopTimer:null};
 });
-var timerUI={open:false,interval:null,wakeLock:null};
+var timerUI={open:false,interval:null,wakeLock:null,phoneSel:null};
 function timerPresets(){return L.timerPresetsOf(state)}
 function timerPresetOf(t){
   var list=timerPresets();
@@ -2554,6 +2730,9 @@ function openTimer(){
     +'<button class="t-edit" id="timerEditBtn">⚙️ 항목 설정</button>'
     +'<button class="icon-btn" id="timerCloseTop">닫기 ✕</button></div></div>'
     +'<div id="timerDoneBanner"></div>'
+    +'<div class="timer-kid-tabs" role="tablist" aria-label="아이 선택">'+timerKids.map(function(id){
+        return '<button role="tab" data-timer-tab="'+id+'" id="timerTab-'+id+'"></button>';
+      }).join('')+'</div>'
     +timerPresetEditHtml()
     +'<div class="timer-grid">'+timerKids.map(timerCardHtml).join('')+'</div>'
     +timerInfoBarHtml()
@@ -2568,6 +2747,9 @@ function openTimer(){
   timerKids.forEach(function(id){
     $('timerStart-'+id).onclick=function(){timerStartPause(id)};
     $('timerReset-'+id).onclick=function(){resetTimer(id)};
+  });
+  document.querySelectorAll('[data-timer-tab]').forEach(function(b){
+    b.onclick=function(){timerUI.phoneSel=b.dataset.timerTab;sndClick();updateTimerUI()};
   });
   $('timerCloseTop').onclick=closeTimer;
   $('timerAllStart').onclick=function(){sndClick();timerAllStart()};
@@ -2774,9 +2956,23 @@ function updateTimerUI(){
   $('timerDoneBanner').innerHTML=finished.length
     ?'<div class="timer-done-banner">🚨 '+finished.map(function(id){
         return esc(member(id).name)}).join(' · ')+' 시간 끝!</div>':'';
+  /* v0.10.11 폰: 실행 중 하나면 그 아이, 둘 이상이면 탭으로 선택한 아이를 크게.
+     사이렌이 울리면 그 아이로 자동 전환+탭 강조. 패드는 세 카드 모두 표시(CSS). */
+  var activeIds=timerKids.filter(function(id){var t=timers[id];return t.running||t.paused||t.finished});
+  var phoneSel=finished[0]||(activeIds.length===1?activeIds[0]
+    :(timerUI.phoneSel&&timerKids.indexOf(timerUI.phoneSel)>=0?timerUI.phoneSel:activeIds[0]||timerKids[0]));
   timerKids.forEach(function(id){
     var t=timers[id],p=timerPresetOf(t);
     var card=$('timerCard-'+id);if(!card)return;
+    card.classList.toggle('phone-on',id===phoneSel);
+    var tabBtn=$('timerTab-'+id);
+    if(tabBtn){
+      tabBtn.innerHTML=avatarOf(id,'normal',26)+' '+esc(member(id).name)
+        +' <span class="tt-time">'+L.formatTimer(t.remaining)+'</span>'
+        +(t.finished?' 🚨':t.running?' ▶':t.paused?' ⏸':'');
+      tabBtn.className=(id===phoneSel?'on':'')+(t.finished?' finished':t.running||t.paused?' running':'');
+      tabBtn.setAttribute('aria-selected',id===phoneSel?'true':'false');
+    }
     card.classList.toggle('running',t.running||t.paused);
     card.classList.toggle('finished',t.finished);
     card.querySelectorAll('[data-timer-preset]').forEach(function(b){
