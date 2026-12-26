@@ -933,6 +933,19 @@ button.avatar-btn::after{content:'📷';position:absolute;right:-4px;bottom:-4px
   .week-day .day-head{flex:0 0 86px;width:auto;font-size:14px}
   .week-events .event{flex:0 1 auto}
 }
+/* v0.11.0 방학 학습 카드 */
+.kid-btns{display:flex;flex-wrap:wrap;gap:8px}
+.study-card{border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;padding:10px 14px;margin:10px 0;background:#fff}
+.study-card.done{background:#f3fbe9;border-color:#b6e388}
+.study-title{font-size:18px;font-weight:900;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.study-card p{margin:6px 0}
+.study-actions{flex-wrap:wrap}
+.study-self{display:flex;flex-direction:column;gap:10px;margin:8px 0 14px}
+.study-self button{min-height:56px;font-size:20px}
+.study-self button.picked,.study-trace button.picked{outline:4px solid #333}
+.study-trace{flex-wrap:wrap;margin-bottom:12px}
+.study-light{flex-wrap:wrap;margin:8px 0}
+#studyTraceInput{width:100%;margin-bottom:12px}
 </style></head><body>
 <div id="gate" hidden>
   <div class="gate-card">
@@ -969,6 +982,7 @@ button.avatar-btn::after{content:'📷';position:absolute;right:-4px;bottom:-4px
 <div id="timerRoot"></div>
 <div id="loading" hidden><div id="loadMascot"></div><div class="spinner"></div><div class="load-msg" id="loadMsg">불러오는 중…</div></div>
 <script src="logic.js?v=111"></script>
+<script src="study.js?v=1100"></script>
 <script>
 var L=window.FamilyLogic;
 var params=new URLSearchParams(location.search);
@@ -1248,6 +1262,8 @@ async function boot(){
     clearTimeout(inp._typingT);inp._typingT=setTimeout(function(){inp.classList.remove('typing')},130);
   });
   $('timerBtn').onclick=function(){sndClick();openTimer()};
+  /* 학습앱에서 돌아온 같은 탭이면 가족 코드가 이 탭에 남아 있어 바로 들어간다 */
+  if(familyCode&&sessionStorage.getItem('fd_study_return')){$('gateMsg').textContent='학습앱에서 돌아왔어요. 불러오는 중…';enter()}
 }
 async function enter(){
   familyCode=$('familyCode').value.trim();
@@ -1276,6 +1292,7 @@ async function enter(){
   sessionStorage.setItem('fd_code',familyCode);
   shrinkOversizePhotos();
   $('gate').hidden=true;$('app').hidden=false;render();sndSuccess();loadVacation();startGcalAutoSync();
+  handleStudyReturn();maybeAutoBackup();
 }
 function updateSoundBtn(){$('soundBtn').textContent=soundOn?'🔊':'🔇'}
 var saveTimer=null,saveBusy=false,saveDirty=false;
@@ -1358,7 +1375,7 @@ function vacNoticeHtml(){
 }
 function render(){
   var now=new Date(),days=['일','월','화','수','목','금','토'];
-  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.10.11';
+  $('todayLine').textContent='📅 '+now.getFullYear()+'년 '+(now.getMonth()+1)+'월 '+now.getDate()+'일 '+days[now.getDay()]+'요일 · v0.11.0';
   $('parentBtn').innerHTML=parent?avatarOf(parent,'happy',26)+' '+esc(member(parent).name)+' 모드 끄기':'🔐 부모 모드';
   $('parentBtn').classList.toggle('on',!!parent);
   if(!parent)settingsOpen=false;
@@ -1873,7 +1890,7 @@ function renderSettingsModal(){
   var root=$('settingsModalRoot');if(!root)return;
   if(!parent||!settingsOpen){root.innerHTML='';document.body.classList.remove('settings-open');return}
   var old=$('settingsBox'),scrollTop=old?old.scrollTop:0,saved={};
-  ['vacCodeInput','contact-dad','contact-mom'].forEach(function(id){
+  ['vacCodeInput','contact-dad','contact-mom','backupTokenInput'].forEach(function(id){
     var el=$(id);if(el&&el.value)saved[id]=el.value;
   });
   root.innerHTML='<div id="settingsModalBack"><div role="dialog" aria-modal="true" aria-label="연동·연락처 설정" style="display:contents">'
@@ -1892,6 +1909,7 @@ function settingsHtml(){
     +'<p class="kid-meta">'+(vacLinked()?'✅ 연동 중이에요. 퀘스트 체크·평가·달러가 방학앱과 함께 저장돼요.':vacCode?'연동 코드를 저장했지만 아직 연결되지 않았어요. '+(vacMsg||''):'방학앱 가족 코드를 입력하면 퀘스트·달러·평가가 연동돼요.')+' 코드는 이 기기에만 저장되고, 기기마다 한 번씩 입력해야 해요.</p>'
     +'<div class="row"><input id="vacCodeInput" type="password" placeholder="방학앱 가족 코드" autocomplete="off"><button class="act" id="vacCodeBtn">연동하기</button>'
     +(vacCode?'<button class="ghost" id="vacCodeClear">연동 해제</button>':'')+'</div>'
+    +studySettingsHtml()
     +'<h3>📞 페이스타임·문자 연락처</h3>'
     +'<p class="kid-meta">아빠·엄마 전화번호 또는 Apple ID 이메일을 입력하면 오늘 탭에 영상·음성통화와 문자 버튼이 생겨요. 연락처는 이 기기에만 저장되고, 기기마다 한 번씩 입력해야 해요.</p>'
     +['dad','mom'].map(function(id){
@@ -1909,6 +1927,7 @@ function bindSettings(){
   var back=$('settingsModalBack');
   if(back)back.onclick=function(e){if(e.target.id==='settingsModalBack')closeSettings()};
   bindGcal();
+  bindStudySettings();
   $('vacCodeBtn').onclick=async function(){
     var v=$('vacCodeInput').value.trim();if(!v)return;
     vacCode=v;localStorage.setItem('fd_vac_code',v);
@@ -2103,11 +2122,12 @@ function vToday(){
         +(nextItem?' · 다음: '+esc(nextItem.title):st.total?' · 전부 완료 🎉':'')
         +(sup.length?' · 🎒 '+sup.length+'개':'')+'</p>'
         +progressBar(st.done,st.total,colorOf(k.id))
-        +'<p style="margin:12px 0 0"><button class="ghost" data-ask="'+k.id+'" aria-expanded="false">🔮 내일 수업·준비물 묻기 ⌄</button></p>'
+        +'<p style="margin:12px 0 0" class="kid-btns"><button class="ghost" data-ask="'+k.id+'" aria-expanded="false">🔮 내일 수업·준비물 묻기 ⌄</button>'+studyBtnHtml(k)+'</p>'
         +'<div class="answer" id="ans-'+k.id+'"></div></div>';
     }).join('')+'</div></div>';
   $('view').innerHTML=html;
   bindContactCard();
+  document.querySelectorAll('[data-study]').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();sndClick();openStudy(b.dataset.study)}});
   function tomorrowAskHtml(k){
     var ev=L.occurrencesOn(state.events,todayStr(1)).filter(function(e){return L.eventHasMember(e,k.id)});
     var sup=state.supplies.filter(function(x){return x.memberId===k.id&&x.date===todayStr(1)});
@@ -3099,6 +3119,244 @@ function finishParent(who,msg){
   parent=who;pinState=null;closeModal();render();sndSuccess();toastMsg(msg,'cheer');
   if(pendingPhotoKid){var k=pendingPhotoKid;pendingPhotoKid=null;openPhotoModal(k)}
 }
+/* ---------- v0.11.0 방학 학습 카드('오늘' 화면) + 백업 ---------- */
+/* 기록은 이 기기(localStorage fd_study_log)에 쌓이고, 하루 1번 비공개 백업 시트로 새 줄을 보낸다.
+   백업 토큰은 부모모드 ⚙️ 설정에서 기기에 한 번 입력(fd_backup_token). 코드·시트·깃허브에 토큰 없음. */
+var S=window.StudyLog;
+var studyLog=S.emptyLog();
+try{studyLog=S.normalizeLog(JSON.parse(localStorage.getItem('fd_study_log')||'null'))}catch(e){studyLog=S.emptyLog()}
+function saveStudy(){try{localStorage.setItem('fd_study_log',JSON.stringify(studyLog))}catch(e){toastMsg('⚠️ 학습 기록 저장 공간이 부족해요. 부모모드에서 백업을 확인해 주세요.','normal')}}
+var studyOn=localStorage.getItem('fd_study_off')!=='1';
+var backupToken=localStorage.getItem('fd_backup_token')||'';
+var backupInfo={};try{backupInfo=JSON.parse(localStorage.getItem('fd_backup_last')||'{}')||{}}catch(e){backupInfo={}}
+var backupBusy=false,studyKidOpen=null;
+/* 학습앱에서 돌아온 주소(#lr=1…)는 읽자마자 지워 새로고침해도 두 번 안 들어오게 한다 */
+(function(){
+  var ret=S.parseReturn(location.hash);
+  if(/(^#|&)lr=1/.test(location.hash||'')){
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  }
+  if(ret)sessionStorage.setItem('fd_study_return',JSON.stringify(ret));
+})();
+function studyLightKey(kidId){return kidId+'|'+todayStr(0)}
+function isLight(kidId){return !!studyLog.light[studyLightKey(kidId)]}
+function studyPlan(kidId){return S.todayPlan(kidId,todayStr(0),isLight(kidId))}
+function studySummary(kidId){
+  var plan=studyPlan(kidId),ids=plan.main.map(function(c){return c.id});
+  return {done:S.doneCount(studyLog,kidId,todayStr(0),ids),total:ids.length,rest:S.isRestDay(studyLog,kidId,todayStr(0)),
+    open:S.inProgress(studyLog,kidId).length};
+}
+function studyBtnHtml(k){
+  if(!studyOn||!S.KIDS[k.id])return '';
+  var s=studySummary(k.id);
+  return '<button class="ghost study-btn" data-study="'+k.id+'">📚 오늘 학습 '
+    +(s.rest?'😴 쉬는 날':s.done+'/'+s.total)+(s.open?' ⏳':'')+'</button>';
+}
+function selfLabel(v){return {alone:'혼자 해냈어!',help:'도움받았어',hard:'조금 어려웠어'}[v]||''}
+function studyCardHtml(kidId,c,isReview){
+  var r=S.latestToday(studyLog,kidId,c.id,todayStr(0));
+  var link=c.app==='internal'?'🏫 우리집 놀이학교':c.app&&S.APP_LINKS[c.app]?'🌐 '+S.APP_LINKS[c.app].name:'✋ 직접 하기';
+  var state;
+  if(r&&r.status==='in_progress'){
+    state='<div class="row study-actions"><button class="act" data-study-finish="'+esc(S.keyOf(r))+'">✅ 마무리하기</button>'
+      +(c.app?'<button class="ghost" data-study-open="'+esc(c.id)+'">다시 열기</button>':'')
+      +(parent?'<button class="ghost" data-study-cancel="'+esc(S.keyOf(r))+'">시작 취소</button>':'')+'</div>'
+      +'<p class="kid-meta">⏳ 하는 중'+(r.result?' · 문제 '+esc(r.result.split('/')[0])+'개 중 '+esc(r.result.split('/')[1])+'개 맞힘':'')+'</p>';
+  }else if(r&&r.completed_at){
+    state='<p class="kid-meta">✅ 마무리했어요 · '+esc(selfLabel(r.self_check))+(r.result?' · 문제 '+esc(r.result.split('/')[0])+'개 중 '+esc(r.result.split('/')[1])+'개':'')+'</p>'
+      +'<p><button class="ghost" data-study-start="'+esc(c.id)+'">한 번 더 하기</button></p>';
+  }else{
+    state='<p><button class="act blue" data-study-start="'+esc(c.id)+'">▶ 시작하기</button></p>';
+  }
+  return '<div class="study-card'+(r&&r.completed_at?' done':'')+'">'
+    +'<div class="study-title">'+(isReview?'🔁 ':'')+esc(c.title)+'<span class="badge">'+c.min+'분</span></div>'
+    +'<p class="kid-meta">'+esc(c.copy)+'</p><p class="kid-meta">'+link+'</p>'+state+'</div>';
+}
+function openStudy(kidId){
+  studyKidOpen=kidId;
+  var k=member(kidId),plan=studyPlan(kidId),light=isLight(kidId),rest=S.isRestDay(studyLog,kidId,todayStr(0));
+  var open=S.inProgress(studyLog,kidId);
+  var review=S.reviewCards(studyLog,kidId,todayStr(0)).filter(function(c){return plan.main.indexOf(c)<0});
+  var html='<h2>📚 '+esc(k.name)+' 오늘 학습</h2>'
+    +'<p class="kid-meta">🌱 누적 시작 '+S.streak(studyLog,kidId)+'일 · 쉬는 날은 세지 않고, 기록은 끊기지 않아요</p>';
+  if(open.length)html+='<div class="notice">⏳ 진행 중이던 카드 마무리할까요? <button class="act" data-study-finish="'+esc(S.keyOf(open[0]))+'">마무리하기</button></div>';
+  if(rest)html+='<div class="notice">😴 오늘은 푹 쉬는 날! 연속 기록은 끊기지 않고 그대로 이어져.</div>';
+  html+='<div class="row study-light"><span class="kid-meta">'+(light?'🍃 오늘은 5~10분만 가볍게 (핵심 1장)':'오늘의 카드 최대 3장')+'</span>'
+    +'<button class="ghost" id="studyLightBtn">'+(light?'보통으로 돌아가기':'🍃 오늘은 가볍게')+'</button></div>';
+  if(review.length)html+='<div class="detail-sec"><h3>🔁 복습 칸</h3>'+review.map(function(c){return studyCardHtml(kidId,c,true)}).join('')+'</div>';
+  html+='<div class="detail-sec"><h3>⭐ 오늘의 카드</h3>'+plan.main.map(function(c){return studyCardHtml(kidId,c,false)}).join('')+'</div>';
+  if(plan.others.length)html+='<details class="detail-sec"><summary><b>➕ 다른 카드 더 보기</b></summary>'
+    +plan.others.map(function(c){return studyCardHtml(kidId,c,false)}).join('')+'</details>';
+  if(parent&&!rest)html+='<p><button class="ghost" id="studyRestBtn">😴 오늘을 쉬는 날로 기록</button></p>';
+  openModal(html);
+  bindStudyModal(kidId);
+}
+function refreshStudy(){if(studyKidOpen&&$('modalRoot').innerHTML)openStudy(studyKidOpen);render()}
+function bindStudyModal(kidId){
+  var root=$('modalRoot');
+  $('studyLightBtn').onclick=function(){
+    var key=studyLightKey(kidId);
+    if(studyLog.light[key])delete studyLog.light[key];else studyLog.light[key]=true;
+    saveStudy();sndClick();openStudy(kidId);
+  };
+  if($('studyRestBtn'))$('studyRestBtn').onclick=function(){
+    if(!parent)return;
+    S.restDay(studyLog,kidId,new Date());saveStudy();sndClick();toastMsg('😴 '+member(kidId).name+' 오늘은 쉬는 날로 기록했어요','normal');
+    refreshStudy();maybeAutoBackup();
+  };
+  root.querySelectorAll('[data-study-start]').forEach(function(b){b.onclick=function(){studyStart(kidId,b.dataset.studyStart)}});
+  root.querySelectorAll('[data-study-open]').forEach(function(b){b.onclick=function(){
+    var c=S.cardById(b.dataset.studyOpen),r=c&&S.inProgress(studyLog,kidId).filter(function(x){return x.card_id===c.id})[0];
+    if(c&&r)studyGo(kidId,c,r);
+  }});
+  root.querySelectorAll('[data-study-finish]').forEach(function(b){b.onclick=function(){openFinish(kidId,b.dataset.studyFinish)}});
+  root.querySelectorAll('[data-study-cancel]').forEach(function(b){b.onclick=function(){
+    if(!parent)return;
+    S.cancelRow(studyLog,b.dataset.studyCancel);saveStudy();sndClick();refreshStudy();
+  }});
+}
+function studyStart(kidId,cardId){
+  var c=S.cardById(cardId);if(!c)return;
+  var other=S.inProgress(studyLog,kidId).filter(function(r){return r.card_id!==cardId})[0];
+  if(other){sndError();toastMsg('하던 카드를 먼저 마무리해 줘!','normal');openFinish(kidId,S.keyOf(other));return}
+  var row=S.startCard(studyLog,kidId,cardId,{light:isLight(kidId)},new Date());
+  saveStudy();sndClick();
+  studyGo(kidId,c,row);
+}
+/* 카드 열기: 학습앱은 같은 창(돌아오기 버튼으로 복귀), 외부 웹앱은 새 창, 링크 없는 카드는 바로 진행 중 */
+function studyGo(kidId,c,row){
+  if(c.app==='internal'){
+    location.href=S.UJIB_URL+'?card='+encodeURIComponent(c.id)+'&seq='+row.attempt_seq+'&kid='+S.KIDS[kidId].no;
+    return;
+  }
+  var link=S.APP_LINKS[c.app];
+  if(!link){refreshStudy();toastMsg('⏳ '+c.title+' 시작! 끝나면 마무리하기를 눌러 줘','cheer');return}
+  openModal('<h2>🌐 '+esc(link.name)+' 열기</h2>'
+    +'<p class="kid-meta">끝나면 대시보드로 돌아와서 완료 버튼을 눌러 줘!</p>'
+    +'<p><a class="act blue" style="display:inline-block;text-decoration:none" id="studyLinkA" href="'+esc(link.url)+'" target="_blank" rel="noopener">🚀 '+esc(link.name)+' 열기</a></p>'
+    +'<p><button class="ghost" id="studyFallbackBtn">링크가 안 열려요</button></p><div id="studyFallback"></div>'
+    +'<p><button class="act" id="studyBackBtn">← 카드로 돌아가기</button></p>');
+  $('studyLinkA').onclick=function(){sndClick();setTimeout(function(){openStudy(kidId)},300)};
+  $('studyFallbackBtn').onclick=function(){
+    $('studyFallback').innerHTML='<div class="notice">지금 링크가 안 열려요. 아래 대체 활동으로 진행해 볼까요?<br>👉 '+esc(c.fallback||link.fallback)+'</div>';
+  };
+  $('studyBackBtn').onclick=function(){openStudy(kidId)};
+}
+/* 마무리: 자기확인 3단계(필수) + 나이별 흔적(선택) */
+function openFinish(kidId,key){
+  var row=S.findRow(studyLog,key);if(!row||row.completed_at){openStudy(kidId);return}
+  var c=S.cardById(row.card_id)||{title:row.card_id},pick='',trace='';
+  var traceHtml='';
+  if(S.TRACE[kidId])traceHtml='<h3>'+(kidId==='haeun'?'오늘 기분은?':'어디가 궁금했어? (골라도 되고 안 골라도 돼)')+'</h3><div class="row study-trace">'
+    +S.TRACE[kidId].map(function(t){return '<button class="ghost" data-trace="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>';
+  else traceHtml='<h3>막힌 문제 번호나 내일 다시 볼 것 (안 써도 돼)</h3><input id="studyTraceInput" maxlength="40" placeholder="예: 7번, 분수 나눗셈" autocomplete="off">';
+  openModal('<h2>✅ '+esc(c.title)+' 마무리</h2>'
+    +(row.result?'<p class="kid-meta">문제 '+esc(row.result.split('/')[0])+'개 중 '+esc(row.result.split('/')[1])+'개 맞혔어요</p>':'')
+    +'<h3>오늘 어땠어?</h3><div class="study-self">'
+    +[['alone','💪 혼자 해냈어!'],['help','🤝 도움받았어'],['hard','🧗 조금 어려웠어']].map(function(s){
+      return '<button class="act blue" data-self="'+s[0]+'">'+s[1]+'</button>'}).join('')+'</div>'
+    +traceHtml+'<p><button class="act" id="studyDoneBtn" disabled>완료!</button></p>');
+  var root=$('modalRoot');
+  root.querySelectorAll('[data-self]').forEach(function(b){b.onclick=function(){
+    pick=b.dataset.self;sndClick();
+    root.querySelectorAll('[data-self]').forEach(function(x){x.classList.toggle('picked',x===b)});
+    $('studyDoneBtn').disabled=false;
+  }});
+  root.querySelectorAll('[data-trace]').forEach(function(b){b.onclick=function(){
+    trace=trace===b.dataset.trace?'':b.dataset.trace;sndClick();
+    root.querySelectorAll('[data-trace]').forEach(function(x){x.classList.toggle('picked',x.dataset.trace===trace)});
+  }});
+  $('studyDoneBtn').onclick=function(){
+    if(!pick)return;
+    var t=$('studyTraceInput')?$('studyTraceInput').value:trace;
+    S.completeRow(row,pick,t,new Date());saveStudy();
+    celebrate(pick==='hard'?'🧗 끝까지 해냈어! 내일 복습 칸에서 다시 만나요':'🎉 '+member(kidId).name+' 잘했어요!');
+    openStudy(kidId);render();maybeAutoBackup();
+  };
+}
+/* 학습앱에서 돌아온 뒤(들어가기 끝난 다음) 결과를 적고 마무리 창을 띄운다 */
+function handleStudyReturn(){
+  var raw=sessionStorage.getItem('fd_study_return');if(!raw)return;
+  sessionStorage.removeItem('fd_study_return');
+  var ret=null;try{ret=JSON.parse(raw)}catch(e){}
+  if(!ret||!S.KIDS[ret.kidId])return;
+  var res=S.applyReturn(studyLog,ret,new Date());
+  if(res.action==='finish'){saveStudy();tab='today';render();openFinish(ret.kidId,S.keyOf(res.row))}
+  else if(res.action==='already_done'){openStudy(ret.kidId)}
+}
+
+/* ---------- 백업 ---------- */
+function postBackup(body){
+  var ctl=window.AbortController?new AbortController():null;
+  var timer=ctl?setTimeout(function(){ctl.abort()},30000):null;
+  return fetch(S.BACKUP_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:body,signal:ctl?ctl.signal:undefined})
+    .then(function(r){if(timer)clearTimeout(timer);return r.json()});
+}
+async function backupNow(manual){
+  if(backupBusy)return;
+  if(!backupToken){if(manual){sndError();toastMsg('먼저 백업 토큰을 입력해 주세요','normal')}return}
+  backupBusy=true;if(manual)renderSettingsModal();
+  var res;
+  try{res=await S.runBackup(studyLog,backupToken,postBackup)}
+  catch(e){res={ok:false,error:'network',message:netErrText(e)}}
+  backupBusy=false;
+  saveStudy();
+  var now=S.isoNow(new Date());
+  backupInfo.lastTry=now;
+  if(res.ok){
+    backupInfo.lastOk=now;backupInfo.lastOkDate=todayStr(0);backupInfo.error='';
+    if(res.total_rows!==null&&res.total_rows!==undefined)backupInfo.totalRows=res.total_rows;
+    backupInfo.lastAdded=res.added;backupInfo.lastSkipped=res.skipped;
+    if(manual)toastMsg('☁️ 백업 완료 · 새 줄 '+res.added+'개'+(res.total_rows!=null?' · 시트 '+res.total_rows+'줄':''),'cheer');
+  }else{
+    backupInfo.error={no_token:'토큰 없음',unauthorized:'토큰이 맞지 않아요',validation_failed:'기록 형식 오류(서버 거절)',
+      busy:'서버가 바빠요',network:'인터넷 연결 실패',server_config_error:'백업 서버 설정 오류'}[res.error]||('실패: '+res.error);
+    if(manual){sndError();toastMsg('⚠️ 백업 실패: '+backupInfo.error+' · 나중에 다시 시도할게요','normal')}
+  }
+  backupInfo.invalid=(res.invalid||[]).length;
+  localStorage.setItem('fd_backup_last',JSON.stringify(backupInfo));
+  renderSettingsModal();if(settingsOpen)bindSettings();
+}
+/* 하루 1번: 보낼 줄이 있고 오늘 아직 백업이 안 됐으면 보낸다(앱 열 때·화면 복귀·30분마다 확인). 실패하면 다음 확인 때 다시. */
+function maybeAutoBackup(){
+  if(!backupToken||backupBusy||!state)return;
+  if(!S.pendingRows(studyLog).length)return;
+  if(backupInfo.lastOkDate===todayStr(0)&&!backupInfo.error)return;
+  backupNow(false);
+}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')maybeAutoBackup()});
+setInterval(maybeAutoBackup,30*60*1000);
+function studySettingsHtml(){
+  var pend=S.pendingRows(studyLog).length;
+  return '<h3>📚 방학 학습 카드 · 백업</h3>'
+    +'<p class="kid-meta">학습 기록은 이 기기에 쌓이고, 하루 1번 비공개 백업 시트로 새 줄을 보내요. 토큰은 이 기기에만 저장돼요(시트·코드에 적지 않기).</p>'
+    +'<div class="row"><input id="backupTokenInput" type="password" placeholder="백업 토큰" autocomplete="off">'
+    +'<button class="act" id="backupTokenSave">저장</button>'+(backupToken?'<button class="ghost" id="backupTokenClear">토큰 지우기</button>':'')+'</div>'
+    +'<p class="kid-meta">'+(backupToken?'✅ 토큰 저장됨: '+esc(S.maskToken(backupToken)):'⚠️ 토큰이 없어서 아직 백업하지 않아요')+'</p>'
+    +'<p class="kid-meta">☁️ 마지막 백업: '+(backupInfo.lastOk?esc(backupInfo.lastOk.replace('T',' ').slice(0,16)):'없음')
+    +(backupInfo.totalRows!=null?' · 시트 '+backupInfo.totalRows+'줄':'')
+    +' · 보낼 기록 '+pend+'줄'+(backupInfo.error?' · ⚠️ '+esc(backupInfo.error)+' (재시도 대기)':'')
+    +(backupInfo.invalid?' · 형식 오류 '+backupInfo.invalid+'줄':'')+'</p>'
+    +'<div class="row"><button class="act blue" id="backupNowBtn"'+(backupBusy?' disabled':'')+'>'+(backupBusy?'보내는 중…':'☁️ 지금 백업')+'</button>'
+    +'<button class="ghost" id="studyToggleBtn">'+(studyOn?'학습 카드 숨기기':'학습 카드 보이기')+'</button></div>';
+}
+function bindStudySettings(){
+  if(!$('backupTokenSave'))return;
+  $('backupTokenSave').onclick=function(){
+    var v=$('backupTokenInput').value.trim();
+    if(v.length<24){sndError();toastMsg('토큰은 24자 이상이에요. 다시 확인해 주세요','normal');return}
+    backupToken=v;localStorage.setItem('fd_backup_token',v);backupInfo.error='';$('backupTokenInput').value='';
+    celebrate('🔑 백업 토큰을 이 기기에 저장했어요');backupNow(true);
+  };
+  if($('backupTokenClear'))$('backupTokenClear').onclick=function(){
+    backupToken='';localStorage.removeItem('fd_backup_token');render();toastMsg('토큰을 지웠어요','normal');
+  };
+  $('backupNowBtn').onclick=function(){sndClick();backupNow(true)};
+  $('studyToggleBtn').onclick=function(){
+    studyOn=!studyOn;localStorage.setItem('fd_study_off',studyOn?'0':'1');sndClick();render();
+  };
+}
+
 $('parentBtn').onclick=function(){
   if(parent){parent=null;settingsOpen=false;render();sndClick();toastMsg('부모 모드를 껐어요','normal');return}
   openParentModal();
